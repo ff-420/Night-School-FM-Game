@@ -151,7 +151,8 @@ function canvasTex(w, h, f) { const c = document.createElement('canvas'); c.widt
 /* ---------- Marlowe: about 4.4 heads, feet at 0, crown near 176, +z towards the lens ---------- */
 const HC = 156, TALL = 186, MM = {hands:{}};
 /* outfits: the same loft, recoloured, plus one or two extra pieces */
-const OUTFITS = {track:{}, 
+const OUTFITS = {track:{},
+  base:{teal:'#2f2a45', tealSh:'#4a4268', white:'#2f2a45', trou:'#2f2a45', plumLt:'#e39f2c'},
   recital:{teal:'#8c2342', tealHi:'#c9566a', tealSh:'#5f1a3c', cream:'#8c2342', trou:'#3a2440', plumLt:'#6a4468', red:'gold', must:'gold', white:'#3a2440', lilac:'#5a3a60', skirt:'#8c2342'},
   raver:{teal:'#2b2350', tealHi:'#4fd06c', tealSh:'#4fd06c', cream:'#a5f0a0', trou:'#d9447e', plumLt:'#ffd23f', red:'green', glow:1},
   winter:{teal:'#c9502f', tealHi:'#f7e6bd', tealSh:'#a03a2c', cream:'#c9502f', trou:'#33476e', plumLt:'#33476e', red:'gold', white:'#9a6238', scarf:'#f7e6bd'},
@@ -161,8 +162,74 @@ const TP = SM([[9.8,96.4],[9.9,99.6],[11.3,104.6],[12.9,109.6],[14,114.4],[14.7,
 let PAD = null;
 const chestR = y => { const base = chestR0(y); return PAD ? base+PAD(y) : base; };
 const chestR0 = y => { let i = 0; while (i < TP.length-2 && TP[i+1][1] < y) i++; const a = TP[i], b = TP[i+1]; return mix(a[0], b[0], clamp((y-a[1])/(b[1]-a[1]), 0, 1)); };
-const chestB = (x, y) => { const v = y-114, q = v > 0 ? v/8.4 : v/5, u = (abs(x)-5.7)/5.2; return 4.7*exp(-q*q)*(abs(x) < 5.7 ? mix(1, exp(-u*u), .42) : exp(-u*u)); }; // the jacket bridges the middle
-const zAt = (x, y) => { const R = chestR(y); return .74*Math.sqrt(max(0, R*R-x*x)) + chestB(x, y); };
+const CHEST_Y = 112.8; // height of the chest peak; shading is placed from this
+const chestB = (x, y) => {
+  const v = y - CHEST_Y, q = v > 0 ? v / 7.6 : v / 5.8;
+  const ax = abs(x), u = (ax - 7) / 5.8, side = exp(-u * u);
+  return 7.2 * exp(-q * q) * (ax < 7 ? mix(1, side, .32) : side);
+};
+const zAt = (x, y) => { const R = chestR(y); return .74 * Math.sqrt(max(0, R*R - x*x)) + chestB(x, y); };
+
+/* shapes shared by every outfit: hips, sleeve and forearm profiles as [radius, position along the bone] */
+const HIP_P = [[0,64],[5,64.4],[13,67.4],[18.8,72],[20.9,76.4],[20.5,80],[18.3,84.4],[14.9,88.2],[11.8,91.6],[10.4,95]];
+const UP_P = [[4.7,-.19],[6.3,-.06],[6.4,.1],[5.7,.34],[4.9,.64],[4.7,.86],[4.3,1],[2.8,1.09]], FO_P = [[4.3,-.05],[4.85,.12],[4.7,.3],[4,.6],[3.5,.82]];
+const FORE_P = [[0,-.13],[2.6,-.11],[3.6,-.02],[4.05,.14],[4,.28],[3.4,.54],[2.7,.82],[2.45,.96],[2.35,1.04],[0,1.06]];
+/* bare forearm, with her bracelet if asked */
+const bareFore = band => mk(m => { m.id = 238; m.lathe(FORE_P, 14, 'skin'); if (band) { m.id = 239; m.lathe([[2.6,.86],[3.1,.88],[3.1,.92],[2.6,.94]], 12, 'gold'); } });
+/* radius of a profile at a point along the bone */
+const prof = (T, t) => { for (let i = 1; i < T.length; i++) if (t <= T[i][1]) return mix(T[i-1][0], T[i][0], clamp((t-T[i-1][1])/(T[i][1]-T[i-1][1]),0,1)); return T[T.length-1][0]; };
+/* a crease printed on a sleeve */
+const fold = (m, pr, t, a0, a1, tl) => { m.mode = 5; for (let i = 0; i < 6; i++) { const V = (k, e) => { const a = mix(a0,a1,k/6), y = t+tl*(k/6-.5), o = prof(pr, y)+.3, w = e*.016*sin(PI*k/6); return [sin(a)*o, y+w, cos(a)*o]; }, a = mix(a0,a1,(i+.5)/6); m.quad(V(i,-1), V(i+1,-1), V(i+1,1), V(i,1), 'tealSh', null, [sin(a),0,cos(a)]); } m.mode = 0; };
+
+/* clothed base: sleeveless top, bike shorts, trainers, bare arms */
+function baseWear(g) {
+  // torso + collar
+  g.torso = mk(m => {
+    m.id = 231; torsoMesh(m);
+    m.id = 234; m.push(T(0,132.6,0));
+    m.lathe([[7.9,-1.2],[8,.6],[6.6,1.9],[5.6,1.8]], 18, 'tealSh', .78);
+    m.pop();
+  });
+  // bridges torso and hips
+  g.hem = mk(m => { m.id = 231; m.lathe([[0,92],[10.4,92.4],[10.1,97],[9.6,98]], 20, 'teal', .78); });
+  // arms
+  g.up = mk(m => {
+    m.id = 238;
+    m.lathe([[0,-.22],[3.2,-.20],[4.9,-.12],[5.5,0],[5.3,.14],[4.6,.32],[4.1,.54],[3.75,.78],[3.6,.94],[2.8,1.08],[0,1.13]], 16, 'skin');
+  });
+  g.fore = bareFore(false); // screen-left
+  g.armBare = mk(m => { m.id = 238; m.lathe([[0,-.05],[3.8,0],[4.1,.25],[3,.82],[2.7,1.04],[0,1.05]], 12, 'skin'); });
+  g.bare = bareFore(true);  // screen-right, with bracelet
+  // bike shorts
+  g.hip = mk(m => {
+    m.id = 251; m.ny = .3;
+    m.lathe(HIP_P, 28, 'trou', .72);
+    m.ny = 1; m.id = 228;
+    m.lathe([[12.7,90.4],[12.5,91.4],[11.2,94.6],[10,95]], 24, 'plumLt', .75);
+  });
+  g.thigh = mk(m => {
+    const fit = [[8.8,-.17],[11,-.02],[11.5,.14],[11,.32],[9.9,.48]];
+    m.id = 226; m.ny = .3;
+    m.lathe([[0,-.25]].concat(fit, [[8.6,.49]]), 20, 'trou');
+    m.ny = 1; m.mode = 5;
+    for (const a of [1.3,-1.3]) m.stripe(fit.slice(1), a, .8, 'plumLt');
+    m.mode = 0;
+  });
+  // legs
+  g.legT = mk(m => { m.id = 229; m.ny = .4; m.lathe([[0,-.22]].concat(thS, [[4.4,1.08],[0,1.12]]), 18, 'skin'); });
+  g.legS = mk(m => { m.id = 229; m.ny = .5; m.lathe([[0,-.12],[5,-.09]].concat(shS, [[0,1.03]]), 16, 'skin', .96); });
+  // trainers
+  g.shoe = mk(m => {
+    const w = '#fff8ea';
+    m.push(T(0,0,3));
+    m.id = 227; m.lathe([[0,0],[6,0],[6.4,1.4],[6.2,3.6],[5.4,4],[0,4]], 16, w, 1.72, true);
+    m.id = 226; m.lathe([[6.5,1.5],[6.6,2.3]], 16, 'red', 1.7, true);
+    m.pop();
+    m.id = 228; m.ball(0,4,5,4.8,4.2,7.4,12,7,w); m.ball(0,6.2,-2,4.6,5.4,5.2,12,7,w);
+    m.id = 229;
+    for (const z of [1.4,4.6]) { m.push(chain(T(0,8.6-z*.34,z), RX(.4))); m.box(0,0,0,5.4,1,1.5,'red'); m.pop(); }
+  });
+}
 function torsoMesh(m) { let C; const n = 28, P = (i, y) => { const a = i/n*2*PI, R = chestR(y), x = sin(a)*R, c = cos(a); return [x, y, c*R*.74 + (c > 0 ? chestB(x, y)*min(1, c*2.4) : 0)]; };
   const V = (i, j) => { const y = TP[j][1], p = P(i, y), du = sub(P(i+.5, y), P(i-.5, y)), dv = sub(P(i, min(132.6, y+.7)), P(i, max(96.4, y-.7))), q = norm(cross(du, dv)); m.v(p, q, C); };
   for (let j = 0; j < TP.length-1; j++) for (let i = 0; i < n; i++) { const top = TP[j][1] > 130; C = hx(top ? 'white' : 'teal'); m.id = top ? 249 : 231; V(i,j); V(i+1,j); V(i+1,j+1); V(i,j); V(i+1,j+1); V(i,j+1); } m.id = 249; m.lathe([[7.7,132.4],[6.4,134],[0,134.2]], 16, 'white', .76); }
@@ -172,27 +239,47 @@ function jacket(m, o) { m.id = 231; torsoMesh(m); const shade = hx('teal').map((
     m.id = 234; for (const d of [-1,1]) m.rope([[.6+d*7.2,136,-2],[.6+d*8,134,4],[.6+d*6.4,127.6,zAt(6.4,127.6)+.7],[.6+d*3.4,122,zAt(3.4,122)+.9],[.6+d*1.5,118.4,zAt(1.5,118.4)+.9]], 2, 1.1, 7, 'tealHi'); m.id = 235; m.ball(-9.2, 121.4, zAt(9.2,121.4)+.3, 1.7, 1.7, 1, 8, 5, 'red');
     m.id = 231; m.mode = 5; for (const d of [-1,1]) m.rope([[d*8.8,106.4],[d*7.6,103],[d*5.6,99.6]].map(q => [q[0],q[1],zAt(q[0],q[1])+.15]), .5, .4, 4, shade);
     // cel shadow where the jacket turns under: one shallow crescent a side, lying on the cloth
-    for (const d of [-1,1]) for (let i = 0; i < 10; i++) { const e = u => { const x = d*mix(1.9,11.6,u), y = 109.8+Math.pow(abs(u-.42)*1.7,2)*3.4, h = 2.1*Math.sqrt(max(0,sin(PI*u))); return [[x,y-h*.55,zAt(x,y-h*.55)+.3],[x,y+h*.45,zAt(x,y+h*.45)+.3]]; }, a = e(i/10), b = e((i+1)/10); m.quad(a[0], b[0], b[1], a[1], shade, null, [0,0,1]); }  m.mode = 0; if (o.scarf) { m.id = 248; m.lathe([[5,129],[9.4,130],[10.4,133.6],[8.4,137],[5,137]], 14, 'scarf', .95); m.id = 249; m.rope([[5,132,8],[6.4,125,zAt(6.4,125)+2],[7,117,zAt(7,117)+2.2],[7.2,110,zAt(7.2,112)+2]], 3, 3.3, 7, 'scarf'); }
+    for (const d of [-1,1]) for (let i = 0; i < 10; i++) { const e = u => { const x = d*mix(1.9,11.6,u), y = CHEST_Y-3+Math.pow(abs(u-.42)*1.7,2)*3.4, h = 2.1*Math.sqrt(max(0,sin(PI*u))); return [[x,y-h*.55,zAt(x,y-h*.55)+.3],[x,y+h*.45,zAt(x,y+h*.45)+.3]]; }, a = e(i/10), b = e((i+1)/10); m.quad(a[0], b[0], b[1], a[1], shade, null, [0,0,1]); }  m.mode = 0; if (o.scarf) { m.id = 248; m.lathe([[5,129],[9.4,130],[10.4,133.6],[8.4,137],[5,137]], 14, 'scarf', .95); m.id = 249; m.rope([[5,132,8],[6.4,125,zAt(6.4,125)+2],[7,117,zAt(7,117)+2.2],[7.2,110,zAt(7.2,112)+2]], 3, 3.3, 7, 'scarf'); }
     if (o.tails) { m.id = 248; for (const d of [-1,1]) m.quad([d*2,94,-8],[d*13,94,-5],[d*12,52,-13],[d*7,46,-14],'teal',null,[d*.5,0,.6]); m.id = 249; for (const d of [-1,1]) m.quad([.6,127,12.6],[.6+d*5,129.4,12.6],[.6+d*5,124.6,13],[.6,127,12.6],'red',null,[0,0,1]); } }
 const WEAR = {};
-function wear(name) { if (!OUTFITS[name]) name = 'track'; if (WEAR[name]) return WEAR[name]; const g = WEAR[name] = {}, o = SUB = OUTFITS[name]; try {
-  if (o.skirt) { const c = hx('skirt'), c2 = hx('tealSh'); g.tubes = [{top:94, hem:38, R:y => lin(SKR, y)+max(0, 72-y)*.12, zk:.80, n:36, rows:10, id:252, legs:1, soft:.8, col:(i, j) => j === 9 ? c2 : c, buf:{b:gl.createBuffer(), n:0}}]; }
-  g.hem = mk(m => { m.id = 230; m.lathe([[0,91.4],[10.7,91.8],[10.8,96.2],[9.3,97.2]], 18, 'tealSh', .78); });
-  g.torso = mk(m => jacket(m, o));
-  g.hip = mk(m => { const hp = [[0,64],[5,64.4],[13,67.4],[18.8,72],[20.9,76.4],[20.5,80],[18.3,84.4],[14.9,88.2],[11.8,91.6],[10.4,95]]; m.id = 251; m.ny = .3; m.lathe(hp, 28, 'trou', .72); m.ny = 1; if (!o.skirt) { m.mode = o.glow ? 1 : 5; for (const a of [1.3,-1.3]) m.stripe(hp.slice(4,9), a, .95, 'plumLt', .72); m.mode = 0; } m.id = 229; m.lathe([[12.5,90.4],[12.3,91.4],[11,94.6],[10,95]], 24, 'plumLt', .74); m.id = 233; m.box(.4, 91, 9.2, 2.6, 2.8, 1, 'gold'); m.id = 251;
-    m.mode = 5; const tsh = hx('trou').map((c, i) => c*[.66,.62,.74][i]); if (!o.skirt) { for (const d of [-1,1]) m.rope([[d*8.4,89.6,9.6],[d*10.4,85.6,10.9],[d*13.8,81,10.6],[d*17.2,79.6,7.4]], .55, .45, 4, 'plumLt'); m.rope([[.2,89.6,11],[.4,82,13.8],[0,75,14.9],[0,70,13.7]], .4, .35, 4, tsh); /* crease where thigh meets hip, and a drag line below it */ for (const d of [-1,1]) { m.rope([[d*4.4,70.4,13.9],[d*7.6,73,14],[d*11,75.2,13],[d*14.4,77,11]], .5, .25, 4, tsh);; } }
-    m.mode = 0; });
-  const upP = [[4.6,-.15],[6.3,-.02],[6.2,.16],[5.3,.5],[4.5,.86],[4.4,.98],[3.2,1.08]], foP = [[4.3,-.03],[4.6,.2],[3.9,.6],[3.5,.82]], thP = [[9.4,-.16],[11.5,-.02],[12.1,.14],[11.7,.32],[10,.58],[7.9,.86],[7.2,1]], shP = [[7.2,0],[7.9,.2],[7.5,.38],[6.1,.68],[7,.88],[8.4,1.06]], str = (m, p, a, w, c, z) => { m.mode = o.glow ? 1 : 5; for (const q of a) m.stripe(p, q, w, c, z); m.mode = 0; };
-  g.up = mk(m => { m.id = 236; m.lathe([[0,-.21]].concat(upP, [[0,1.12]]), 14, 'teal'); str(m, upP.slice(1,6), [-.3,.3], .75, 'cream'); });
-  g.fore = mk(m => { m.id = 236; m.lathe([[0,-.13],[3.2,-.09]].concat(foP, [[0,.83]]), 12, 'teal'); str(m, foP, [-.34,.34], .7, 'cream'); });
-  g.cuffL = mk(m => { m.id = 237; m.lathe([[3.4,.75],[4,.83],[3.7,.97],[0,.99]], 12, 'tealSh'); });
-  g.bare = mk(m => { m.id = 238; m.lathe([[0,-.05],[3.8,0],[4.1,.25],[3,.82],[2.7,1.04],[0,1.05]], 12, 'skin'); m.id = 239; m.lathe([[2.6,.86],[3.1,.88],[3.1,.92],[2.6,.94]], 12, 'gold'); });
-  g.cuffR = mk(m => { m.id = 237; m.lathe([[0,-.15],[4,-.1],[5,.02],[5.1,.14],[4.2,.24]], 12, 'tealSh'); });
-  g.thigh = mk(m => { m.id = 226; m.ny = .3; m.lathe([[0,-.27],[5.4,-.24]].concat(thP, [[5.6,1.09],[0,1.14]]), 20, 'trou', 1); str(m, thP.slice(1), [1.3,-1.3], .95, 'plumLt', 1); });
-  g.shin = mk(m => { m.id = 226; m.ny = .5; m.lathe([[0,-.13],[5.6,-.1]].concat(shP, [[0,1.05]]), 16, 'trou', .94); str(m, shP, [1.2,-1.2], .95, 'plumLt', .94); });
-  { const q = [[6.4,.74],[7.3,.9],[8.9,1.07]]; g.hemT = mk(m => { m.id = 226; m.ny = .5; m.lathe(q, 16, 'trou', .94); str(m, q, [1.2,-1.2], .95, 'plumLt', .94); }); }
-  g.shoe = mk(m => { m.push(T(0,0,3)); m.id = 227; m.lathe([[0,0],[6,0],[6.4,1.4],[6.2,3.6],[5.4,4],[0,4]], 16, 'cream', 1.72, true); m.id = 226; m.lathe([[6.5,1.5],[6.6,2.3]], 16, 'red', 1.7, true); m.pop(); m.id = 228; m.ball(0, 4, 5, 4.8, 4.2, 7.4, 10, 6, 'white'); m.ball(0, 6.2, -2, 4.6, 5.4, 5.2, 10, 6, 'white'); m.id = 229; for (const z of [1.4,4.6]) { m.push(chain(T(0,8.6-z*.34,z), RX(.4))); m.box(0, 0, 0, 5.4, 1, 1.5, 'red'); m.pop(); } });
-  } finally { SUB = {}; } return g; }
+/* the seam between her, for everything but a skirt: a narrow shadow wedge down the seat */
+function crease(m, hp, c) { m.mode = 5; m.stripe(hp, PI, .30, c, .72); m.mode = 0; }
+function wear(name) {
+  if (!OUTFITS[name]) name = 'track';
+  if (WEAR[name]) return WEAR[name];
+  const g = WEAR[name] = {}, o = SUB = OUTFITS[name];
+  try {
+    if (name === 'base') { baseWear(g); return g; }
+
+    if (o.skirt) { const c = hx('skirt'), c2 = hx('tealSh'); g.tubes = [{top:94, hem:38, R:y => lin(SKR, y)+max(0, 72-y)*.12, zk:.80, n:36, rows:10, id:252, legs:1, soft:.8, col:(i, j) => j === 9 ? c2 : c, buf:{b:gl.createBuffer(), n:0}}]; }
+    g.hem = mk(m => { m.id = 230; m.lathe([[0,91.4],[10.7,91.8],[10.8,96.2],[9.3,97.2]], 18, 'tealSh', .78); });
+    g.torso = mk(m => jacket(m, o));
+    g.hip = mk(m => { const hp = HIP_P; m.id = 251; m.ny = .3; m.lathe(hp, 28, 'trou', .72); m.ny = 1; if (!o.skirt) { m.mode = o.glow ? 1 : 5; for (const a of [1.3,-1.3]) m.stripe(hp.slice(4,9), a, .95, 'plumLt', .72); m.mode = 0; } m.id = 229; m.lathe([[12.5,90.4],[12.3,91.4],[11,94.6],[10,95]], 24, 'plumLt', .74); m.id = 233; m.box(.4, 91, 9.2, 2.6, 2.8, 1, 'gold'); m.id = 251;
+      m.mode = 5; const tsh = hx('trou').map((c, i) => c*[.66,.62,.74][i]); if (!o.skirt) { for (const d of [-1,1]) m.rope([[d*8.4,89.6,9.6],[d*10.4,85.6,10.9],[d*13.8,81,10.6],[d*17.2,79.6,7.4]], .55, .45, 4, 'plumLt'); m.rope([[.2,89.6,11],[.4,82,13.8],[0,75,14.9],[0,70,13.7]], .4, .35, 4, tsh); /* crease where thigh meets hip, and a drag line below it */ for (const d of [-1,1]) { m.rope([[d*4.4,70.4,13.9],[d*7.6,73,14],[d*11,75.2,13],[d*14.4,77,11]], .5, .25, 4, tsh);; } }
+      m.mode = 0; });
+    if (o.lingerie) {
+    g.chest = mk(m => { m.id = 250; m.lathe(TP, 28, 'skin', .74); });
+    g.open = mk(m => { m.id = 250; m.stripe(TP, 0, 2.7, 'skin', .74); });
+    g.bodyX = mk(m => { m.id = 253; const R = y => chestR(y); m.ny = 1;
+      m.lathe([[R(118)+.5,117.6],[R(120)+1.1,119.2],[R(120.6)+.6,120.6]], 24, 'pink', .76);
+      for (const d of [-1,1]) m.ball(d*5.6, 119.2, zAt(5.6,119.2)+1.1, 5.2, 4.4, 2.4, 12, 7, 'pink');
+      m.id = 254; for (const d of [-1,1]) m.rope([[d*5.2,122.4,zAt(5.2,122)+1],[d*6.4,127.6,zAt(6.4,127)+.4],[d*7.4,132.4,.6]], .55, .45, 4, 'pinkSh');
+      m.id = 253; m.ball(.6, 118.4, zAt(.6,118.4)+1.6, 1.1, 1.1, .6, 7, 4, 'gold'); });
+    g.pelX = mk(m => { m.mode = 5; for (const d of [-1,1]) m.rope([[d*1.2,74,13.2],[d*4.4,68,13.6],[d*7.6,64.6,12.6]], .6, .3, 4, 'pinkSh'); m.mode = 0; });
+  }
+  const upP = UP_P, foP = FO_P, thP = [[9.4,-.16],[11.5,-.02],[12.1,.14],[11.7,.32],[10,.58],[7.9,.86],[7.2,1]], shP = [[7.2,0],[7.9,.2],[7.5,.38],[6.1,.68],[7,.88],[8.4,1.06]], str = (m, p, a, w, c, z) => { m.mode = o.glow ? 1 : 5; for (const q of a) m.stripe(p, q, w, c, z); m.mode = 0; };
+    g.up = mk(m => { m.id = 236; m.lathe([[0,-.21]].concat(upP, [[0,1.12]]), 14, 'teal'); str(m, upP.slice(1,6), [-.3,.3], .75, 'cream'); fold(m, upP, .82, -1.5, .5, .08); fold(m, upP, .92, -.4, 1.5, -.07); });
+    g.fore = mk(m => { m.id = 236; m.lathe([[0,-.13],[3.2,-.09]].concat(foP, [[0,.83]]), 12, 'teal'); str(m, foP, [-.34,.34], .7, 'cream'); fold(m, foP, .1, -1.3, .8, -.08); fold(m, foP, .68, -.6, 1.4, .06); });
+    g.cuffL = mk(m => { m.id = 237; m.lathe([[3.4,.75],[4,.83],[3.7,.97],[0,.99]], 12, 'tealSh'); });
+    g.bare = bareFore(true);
+    g.cuffR = mk(m => { m.id = 237; m.lathe([[0,-.15],[4,-.1],[5,.02],[5.1,.14],[4.2,.24]], 12, 'tealSh'); });
+    g.thigh = mk(m => { m.id = 226; m.ny = .3; m.lathe([[0,-.27],[5.4,-.24]].concat(thP, [[5.6,1.09],[0,1.14]]), 20, 'trou', 1); str(m, thP.slice(1), [1.3,-1.3], .95, 'plumLt', 1); });
+    g.shin = mk(m => { m.id = 226; m.ny = .5; m.lathe([[0,-.13],[5.6,-.1]].concat(shP, [[0,1.05]]), 16, 'trou', .94); str(m, shP, [1.2,-1.2], .95, 'plumLt', .94); });
+    { const q = [[6.4,.74],[7.3,.9],[8.9,1.07]]; g.hemT = mk(m => { m.id = 226; m.ny = .5; m.lathe(q, 16, 'trou', .94); str(m, q, [1.2,-1.2], .95, 'plumLt', .94); }); }
+    g.shoe = mk(m => { m.push(T(0,0,3)); m.id = 227; m.lathe([[0,0],[6,0],[6.4,1.4],[6.2,3.6],[5.4,4],[0,4]], 16, 'cream', 1.72, true); m.id = 226; m.lathe([[6.5,1.5],[6.6,2.3]], 16, 'red', 1.7, true); m.pop(); m.id = 228; m.ball(0, 4, 5, 4.8, 4.2, 7.4, 10, 6, 'white'); m.ball(0, 6.2, -2, 4.6, 5.4, 5.2, 10, 6, 'white'); m.id = 229; for (const z of [1.4,4.6]) { m.push(chain(T(0,8.6-z*.34,z), RX(.4))); m.box(0, 0, 0, 5.4, 1, 1.5, 'red'); m.pop(); } });
+  } finally { SUB = {}; }
+  return g;
+}
 /* ---------- mix and match: S.set.outfit 'custom' + S.set.look ---------- */
 const O_ = t => t.split('|').map(q => { const [id, name] = q.split(':'); return {id, name}; });
 const WARDROBE = {
@@ -225,7 +312,6 @@ function wearLook(raw) {
   const g = LK[key] = {tubes:[]}, hexOf = id => WARDROBE.colours.find(c => c.id === id).hex, c1 = hexOf(L.c1), c2 = hexOf(L.c2), c3 = hexOf(L.c3), jeans = ['wide','straight','dungarees','denimskirt'].includes(L.bottom);
   const line1 = lum(c1) > .62 ? '#53407e' : '#fff8ea', line2 = L.bottom === 'track' ? (lum(c2) > .62 ? '#53407e' : '#f7e6bd') : jeans ? (lum(c2) > .6 ? '#c4851c' : '#e8b04a') : dim(c2), bib = L.top === 'bib' || L.bottom === 'dungarees';
   const bodyC = L.top === 'bib' ? '#fff8ea' : c1, bodyHi = mixc(bodyC, '#fff8ea', .3), bodySh = dim(bodyC); SUB = {teal:bodyC, tealHi:bodyHi, tealSh:bodySh, cream:line1, trou:c2, plumLt:line2};
-  const prof = (T, t) => { for (let i = 1; i < T.length; i++) if (t <= T[i][1]) return mix(T[i-1][0], T[i][0], clamp((t-T[i-1][1])/(T[i][1]-T[i-1][1]),0,1)); return T[T.length-1][0]; };
   const dots = (m, T, at) => { if (L.legs !== 'dots') return; m.mode = 5; at.forEach((t, j) => { for (let i = 0; i < 6; i++) { const a = (i+(j%2)*.5)/6*2*PI, R = prof(T, t)+.35, h = .035, w = 1.1/R, Q = (da, dt) => [sin(a+da)*R, t+dt, cos(a+da)*R]; m.quad(Q(-w,0), Q(0,-h), Q(w,0), Q(0,h), '#b9a8ea', null, [sin(a),0,cos(a)]); } }); m.mode = 0; };
   try {
     // ---- top ----
@@ -234,7 +320,7 @@ function wearLook(raw) {
     if (L.top === 'track') { SUB.white = '#fff8ea'; g.torso = mk(m => jacket(m, {})); }
     else g.torso = mk(m => { SUB.white = L.top === 'denim' || L.top === 'cardigan' ? '#fff8ea' : bodyC; m.id = 231; torsoMesh(m); const sh = dim(bodyC), P = (x, y, l) => [x, y, zAt(x, y)+(l || 0)], fn = v => typeof v === 'function' ? v : () => v;
       const patch = (id, c, x0, x1, y0, y1, l, nx, ny) => { m.id = id; const A = fn(x0), B = fn(x1); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = mix(y0,y1,j/ny), b = mix(y0,y1,(j+1)/ny), X = (y, u) => mix(A(y),B(y),u/nx); m.quad(P(X(a,i),a,l), P(X(a,i+1),a,l), P(X(b,i+1),b,l), P(X(b,i),b,l), c, null, norm([X(a,i+.5)*.05,.12,1])); } };
-      const under2 = () => { m.id = 231; m.mode = 5; for (const d of [-1,1]) { for (let i = 0; i < 10; i++) { const e = u => { const x = d*mix(1.9,11.6,u), y = 109.8+Math.pow(abs(u-.42)*1.7,2)*3.4, h = 2.1*Math.sqrt(max(0,sin(PI*u))); return [P(x,y-h*.55,.3),P(x,y+h*.45,.3)]; }, a = e(i/10), b = e((i+1)/10); m.quad(a[0], b[0], b[1], a[1], sh, null, [0,0,1]); } if (!bib) m.rope([P(d*8.8,106.4,.15),P(d*7.6,103,.15),P(d*5.6,99.6,.15)], .5, .4, 4, sh); } m.mode = 0; };
+      const under2 = () => { m.id = 231; m.mode = 5; for (const d of [-1,1]) { for (let i = 0; i < 10; i++) { const e = u => { const x = d*mix(1.9,11.6,u), y = CHEST_Y-3+Math.pow(abs(u-.42)*1.7,2)*3.4, h = 2.1*Math.sqrt(max(0,sin(PI*u))); return [P(x,y-h*.55,.3),P(x,y+h*.45,.3)]; }, a = e(i/10), b = e((i+1)/10); m.quad(a[0], b[0], b[1], a[1], sh, null, [0,0,1]); } if (!bib) m.rope([P(d*8.8,106.4,.15),P(d*7.6,103,.15),P(d*5.6,99.6,.15)], .5, .4, 4, sh); } m.mode = 0; };
       const band = (y, h, l, c) => { const n = 28, Q = (k, yy) => { const a = k/n*2*PI, R = chestR(yy)+l, x = sin(a)*R, z = cos(a); return [x, yy, z*R*.74+(z > 0 ? (chestB(x, yy)+.15)*min(1, z*2.4) : 0)]; }; m.id = 231; m.mode = 5; for (let i = 0; i < n; i++) m.quad(Q(i,y),Q(i+1,y),Q(i+1,y+h),Q(i,y+h), c); m.mode = 0; };
       const crew = c => { m.id = 234; m.push(T(0,132.6,0)); m.lathe([[7.9,-1.2],[8,.6],[6.6,1.9],[5.6,1.8]], 18, c, .78); m.pop(); };
       if (L.top !== 'puffer') under2();
@@ -252,21 +338,19 @@ function wearLook(raw) {
     });
     if (!long) g.hem = mk(m => { const band = open || ['hoodie','cardigan','puffer'].includes(L.top); m.id = band ? 230 : 231; m.lathe(band ? [[0,91.4],[11.1,91.8],[11.2,96.2],[9.4,97.4]] : [[0,92],[10.4,92.4],[10.1,97],[9.6,98]], 20, band ? 'tealSh' : 'teal', .78); });
     // ---- sleeves ----
-    const fat = L.top === 'puffer' ? 1.9 : L.top === 'hoodie' || L.top === 'cardigan' ? .5 : 0, up = [[4.7,-.19],[6.3,-.06],[6.4,.1],[5.7,.34],[4.9,.64],[4.7,.86],[4.3,1],[2.8,1.09]].map(q => [q[0]+fat, q[1]]), fo = [[4.3,-.05],[4.85,.12],[4.7,.3],[4,.6],[3.5,.82]].map(q => [q[0]+fat, q[1]]);
-    const skinFo = br => mk(m => { m.id = 238; m.lathe([[0,-.13],[2.6,-.11],[3.6,-.02],[4.05,.14],[4,.28],[3.4,.54],[2.7,.82],[2.45,.96],[2.35,1.04],[0,1.06]], 14, 'skin'); if (br) { m.id = 239; m.lathe([[2.6,.86],[3.1,.88],[3.1,.92],[2.6,.94]], 12, 'gold'); } });
+    const fat = L.top === 'puffer' ? 1.9 : L.top === 'hoodie' || L.top === 'cardigan' ? .5 : 0, up = UP_P.map(q => [q[0]+fat, q[1]]), fo = FO_P.map(q => [q[0]+fat, q[1]]);
     const rings = (m, a, b, n, R) => { m.mode = 5; for (let i = 0; i < n; i++) { const t = mix(a,b,(i+.5)/n); if (L.top === 'stripe') m.lathe([[R(t-.045)+.35,t-.045],[R(t+.045)+.35,t+.045]], 12, line1); if (fat > 1) m.lathe([[R(t)+.3,t-.015],[R(t)+.3,t+.015]], 12, bodySh); } m.mode = 0; };
-    const fold = (m, pr, t, a0, a1, tl) => { m.mode = 5; for (let i = 0; i < 6; i++) { const V = (k, e) => { const a = mix(a0,a1,k/6), y = t+tl*(k/6-.5), o = prof(pr, y)+.3, w = e*.016*sin(PI*k/6); return [sin(a)*o, y+w, cos(a)*o]; }, a = mix(a0,a1,(i+.5)/6); m.quad(V(i,-1), V(i+1,-1), V(i+1,1), V(i,1), 'tealSh', null, [sin(a),0,cos(a)]); } m.mode = 0; };
     if (L.sleeve === 'short') { g.upS = mk(m => { m.id = 238; m.lathe([[0,-.17],[4,-.1],[4.7,.1],[4.5,.3],[4,.56],[3.6,.82],[3.6,.96],[2.8,1.08],[0,1.12]], 14, 'skin'); }); g.up = mk(m => { m.id = 236; m.lathe([[0,-.21],[4.6,-.15],[6.3,-.02],[6.5,.16],[6.3,.46],[5.2,.47]], 14, 'teal'); rings(m, 0, .44, 2, () => 6.35); m.mode = 5; m.lathe([[6.65,.40],[6.6,.45]], 14, L.top === 'band' ? line1 : 'tealSh'); m.mode = 0; }); }
     else g.up = mk(m => { m.id = 236; m.lathe([[0,-.21]].concat(up, [[0,1.12]]), 14, 'teal'); if (L.top === 'track') for (const q of [-.3,.3]) m.stripe(up.slice(1,6), q, .75, 'cream'); rings(m, 0, .95, 4, t => prof(up, t)); fold(m, up, .82, -1.5, .5, .08); fold(m, up, .92, -.4, 1.5, -.07); });
     if (L.sleeve === 'full') { g.fore = g.bare = mk(m => { m.id = 236; m.lathe([[0,-.13],[3.2+fat,-.09]].concat(fo, [[0,.83]]), 12, 'teal'); if (L.top === 'track') for (const q of [-.34,.34]) m.stripe(fo, q, .7, 'cream'); rings(m, .05, .8, 3, t => prof(fo, t)); fold(m, fo, .1, -1.3, .8, -.08); fold(m, fo, .68, -.6, 1.4, .06); }); g.cuffL = g.cuffR = mk(m => { m.id = 237; m.lathe([[3.4+fat*.5,.75],[4+fat*.6,.83],[3.8+fat*.4,.97],[0,.99]], 12, L.top === 'shirt' ? bodyHi : THIN.includes(L.top) ? 'teal' : 'tealSh'); }); }
-    else { g.fore = skinFo(0); g.bare = skinFo(1); if (L.sleeve === 'elbow') g.cuffL = g.cuffR = mk(m => { m.id = 237; m.lathe([[0,-.15],[4+fat,-.1],[5+fat,.02],[5+fat,.13],[4.2,.2]], 12, 'tealSh'); }); }
+    else { g.fore = bareFore(false); g.bare = bareFore(true); if (L.sleeve === 'elbow') g.cuffL = g.cuffR = mk(m => { m.id = 237; m.lathe([[0,-.15],[4+fat,-.1],[5+fat,.02],[5+fat,.13],[4.2,.2]], 12, 'tealSh'); }); }
     PAD = null;
     // ---- legs under everything; skirts always have opaque shorts beneath ----
     const skirt = SKIRT.includes(L.bottom), shorts = L.bottom === 'shorts', full = !skirt && !shorts && L.bottomLen === 'full', legC = {bare:'skin', socks:'skin', tights:'#43345f', dots:'#43345f', leggings:'#2a2448'}[L.legs], tsh = dim(c2);
     if (!full) { g.legT = mk(m => { m.ny = .4; m.id = 229; m.lathe([[0,-.22]].concat(thS, [[4.4,1.08],[0,1.12]]), 18, legC, 1); m.ny = 1; if (skirt) { m.id = 226; m.lathe([[0,-.24],[8.8,-.17],[11,-.02],[11.6,.14],[11.5,.34],[9.4,.35]], 18, '#2a2448', 1); } dots(m, thS, [.42,.58,.74,.9]); });
       g.legS = mk(m => { m.ny = .5; m.id = 229; m.lathe([[0,-.12],[5,-.09]].concat(shS, [[0,1.03]]), 16, legC, .96); m.ny = 1; dots(m, shS, [.12,.28,.44,.6,.76]); if (L.legs === 'leggings') { m.id = 230; m.lathe([[3.9,.86],[3.75,.92],[3.85,1.03]], 14, 'skin', .96); } if (L.legs === 'socks') { m.id = 230; m.lathe([[6.2,.10],[7,.14],[7.1,.28],[6.5,.46],[4.9,.74],[4.1,.92],[4.3,1.03]], 16, '#fff8ea', .96); m.mode = 5; for (const t of [.16,.22]) m.lathe([[7.3,t],[7.35,t+.03]], 16, c3, .96); m.mode = 0; } }); }
     // ---- bottom ----
-    g.hip = mk(m => { const hp = [[0,64],[5,64.4],[13,67.4],[18.8,72],[20.9,76.4],[20.5,80],[18.3,84.4],[14.9,88.2],[11.8,91.6],[10.4,95]]; m.id = 251; m.ny = .3; m.lathe(hp, 28, skirt ? '#2a2448' : 'trou', .72); m.ny = 1; m.id = 228; m.lathe([[12.7,90.4],[12.5,91.4],[11.2,94.6],[10,95]], 24, skirt || L.bottom === 'jogger' ? tsh : L.bottom === 'track' ? 'plumLt' : mixc(c2, '#fff8ea', .16), .75); if (skirt) return;
+    g.hip = mk(m => { const hp = HIP_P; m.id = 251; m.ny = .3; m.lathe(hp, 28, skirt ? '#2a2448' : 'trou', .72); m.ny = 1; m.id = 228; m.lathe([[12.7,90.4],[12.5,91.4],[11.2,94.6],[10,95]], 24, skirt || L.bottom === 'jogger' ? tsh : L.bottom === 'track' ? 'plumLt' : mixc(c2, '#fff8ea', .16), .75); if (skirt) return;
       m.id = 251; m.mode = 5; if (L.bottom === 'track') for (const a of [1.3,-1.3]) m.stripe(hp.slice(4,9), a, .95, 'plumLt', .72); for (const d of [-1,1]) { m.rope([[d*8.4,89.6,9.6],[d*10.4,85.6,10.9],[d*13.8,81,10.6],[d*17.2,79.6,7.4]], .5, .4, 4, 'plumLt'); m.rope([[d*4.4,70.4,13.9],[d*7.6,73,14],[d*11,75.2,13],[d*14.4,77,11]], .5, .25, 4, tsh); } m.rope([[.2,89.6,11],[.4,82,13.8],[0,75,14.9],[0,70,13.7]], .4, .35, 4, tsh); m.mode = 0; m.id = 233; if (L.bottom === 'jogger') { for (const d of [-1,1]) m.rope([[d*.8,91.6,9.8],[d*2.4,86,12.6],[d*2.2,81,14.4]], .6, .6, 5, '#fff8ea'); } else m.ball(.3, 92, 9.8, 1.2, 1.2, .7, 7, 4, 'gold'); });
     if (!skirt) { const wide = L.bottom === 'wide', loose = L.bottom === 'cargo' ? 1 : wide ? .9 : L.bottom === 'jogger' ? .5 : 0, th = [[9.4,-.16],[11.5,-.02],[12.1+loose*.3,.14],[11.7+loose*.6,.32],[10+loose*1.6,.58],[7.9+loose*2.4,.86],[7.2+loose*2.6,1]];
       const sh = wide ? [[9.6,0],[10,.2],[10.2,.45],[10.4,.7],[10.8,.9],[11.4,1.09]] : L.bottom === 'jogger' ? [[8.5,0],[8.7,.2],[8,.5],[6.8,.76],[5.4,.88]] : L.bottom === 'cargo' ? [[9.8,0],[9.6,.2],[8.8,.5],[8.2,.75],[8.2,.92],[8.8,1.07]] : L.bottom === 'track' ? [[7.2,0],[7.9,.2],[7.5,.38],[6.1,.68],[7,.88],[8.4,1.06]] : [[7.2,0],[7.7,.2],[7.4,.4],[6.9,.68],[7,.88],[7.4,1.06]];
@@ -387,7 +471,8 @@ function trail(name, to, w, z) { let q = SP[name]; if (!q || ST.snap || !to.ever
   for (let k = 1; k <= n; k++) for (let i = 0; i < to.length; i++) { const g = mix(q.to[i], to[i], k/n); q.v[i] += (w*w*(g-q.x[i]) - 2*z*w*q.v[i])*h; q.x[i] += q.v[i]*h; } q.to = to.slice(); return q.x.map((x, i) => x-to[i]); }
 function marlowe(root, s, o) {
   const {t, mood, view, beat, lv} = o, SET = G.TBG && G.TBG.S && G.TBG.S.set || {}, fit = s.outfit || SET.outfit || 'track', g = fit === 'custom' ? wearLook(s.look && typeof s.look === 'object' ? s.look : s.wear || SET.look) : wear(fit), hp = mood === 'happy' && !s.act ? max(0, sin(t/620*PI*2-.4)) : 0, hop = hp*9, p = pose(s, t, mood, view), br = s.reduce ? 0 : sin(t/880), nod = beat == null ? 0 : max(0, 1-beat*2.6), tap = beat == null ? 0 : max(0, sin(beat*PI*2-PI*.9))*.32;
-  const R = {rim:1, dk:0}, look = clamp(+s.look || 0, -1, 1), sq = p.sq, sway = p.hip+(s.reduce ? 0 : sin(t/1700)*.6), pel = chain(root, T(sway, hop-sq*5-nod*.7+(p.py||0), p.pz||0), T(0,80,0), RZ(p.hip*.018), T(0,-80,0)), body = chain(pel, T(0,94,0), RZ(-p.hip*.026+p.tw*.4), RY(p.tw+look*.05), RX(sq*.10+p.bend), T(0,-94+br*.35,0));
+  const R = {rim:1, dk:0};
+  const topOpen = 0, topOff = false, bare = false, look = clamp(+s.look || 0, -1, 1), sq = p.sq, sway = p.hip+(s.reduce ? 0 : sin(t/1700)*.6), pel = chain(root, T(sway, hop-sq*5-nod*.7+(p.py||0), p.pz||0), T(0,80,0), RZ(p.hip*.018), T(0,-80,0)), body = chain(pel, T(0,94,0), RZ(-p.hip*.026+p.tw*.4), RY(p.tw+look*.05), RX(sq*.10+p.bend), T(0,-94+br*.35,0));
   const J = [];
   // planted feet, hips shift over them; the free foot taps
   for (const d of [-1,1]) { const i = d < 0 ? 0 : 1, ay = hop*(d < 0 ? 1.2 : .8)+p.fl[i], free = !p.ft && !s.act && d*p.hip < 0, f = p.ft ? p.ft[i] : [p.st[i], 9+ay, free ? 5 : 0], hip = xf(pel, [d*9.4,77,0]), an = xf(root, f), kn0 = lerp3(hip, an, .50), kn = add(kn0, [root[8],root[9],root[10]], p.ft ? 0 : (free ? 5 : 1)+sq*6+hop*.6); if (p.ft) { const ax = sub(an, hip), l = hypot(...ax)/o.k, u = norm(ax), F = [root[8]/o.k,root[9]/o.k,root[10]/o.k], q = F[0]*u[0]+F[1]*u[1]+F[2]*u[2], w = norm(add(F, u, -q)), b = Math.sqrt(max(1.5, 34.4*34.4-l*l/4)); for (let c = 0; c < 3; c++) kn[c] += w[c]*b*o.k; } const LR = d > 0 ? {rim:1, dk:0, id:24} : R; J.push([hip, kn, an]); draw(g.legT, bone(hip, kn, [root[8],root[9],root[10]], o.k), LR); draw(g.thigh, bone(hip, kn, [root[8],root[9],root[10]], o.k), LR); { const sm = bone(kn, an, [root[8],root[9],root[10]], o.k); draw(g.legS, sm, LR); draw(g.boot, sm, LR); draw(g.shin, sm, LR); const l = trail('leg'+i, [f[0]+(kn[0]-an[0])/o.k*.5, f[1]+hop, (kn[2]-an[2])/o.k*.5], 15, .35); draw(g.hemT, chain(sm, T(soft(l[0]*.4,1), 0, soft(l[2]*.4,.8)), RY(soft(l[0]*.05,.12))), LR); } draw(g.shoe, chain(root, T(f[0], p.ft ? f[1]-9 : ay, f[2]), RY(d*(free ? .5 : p.ft ? .10 : .22)), RX(p.ft ? f[3] || 0 : free ? -tap : hop*.02), S(1.24)), R); }
@@ -395,9 +480,12 @@ function marlowe(root, s, o) {
   { const l = trail('hem', loc(xf(body, [0,97,0])), 17, .4); draw(g.hem, chain(body, T(soft(l[0]*.35,.8), soft(l[1]*.25,.5), 0), T(0,97,0), RZ(soft(l[0]*.02,.045)), T(0,-97,0)), R); }
   if (g.tubes && g.tubes.length) { const k2 = o.k*o.k, inv = q => { const d = [q[0]-pel[12],q[1]-pel[13],q[2]-pel[14]]; return [0,4,8].map(c => (d[0]*pel[c]+d[1]*pel[c+1]+d[2]*pel[c+2])/k2); }, JJ = J.map(l => l.map(inv)), l = trail('cloth', loc(xf(pel, [0,70,0])), 9.5, .3), lg = [soft(l[0]*.9, 4), soft(l[1]*.8, 4)]; for (const q of g.tubes) draw(tube(q, JJ, lg), pel, R); }
   draw(g.pelX, pel, R); draw(g.bodyX, body, R);
-  draw(g.hip, pel, R); draw(g.torso, chain(body, S(1+br*.006, 1, 1+br*.015)), R);
+  draw(g.hip, pel, R); if (topOff) draw(g.chest, chain(body, S(1+br*.006, 1, 1+br*.015)), R);
+  else { draw(g.torso, chain(body, S(1+br*.006, 1, 1+br*.015)), R);
+    if (topOpen > .04) draw(g.open, chain(body, S(.08+.92*topOpen, 1, 1)), R); }
   const arm = (d, el, wr) => { const a = [15.4*d, 123.6+p.sr, 0], out = norm([d, .2, .45]), fit = (u, v, lo, hi) => { const q = sub(v, u), l = hypot(...q); return add(u, norm(q), clamp(l, lo, hi)); }; el = fit(a, el, 21.5, 25.5); wr = fit(el, wr, 20.5, 25);
-    draw(g.upS, mul(body, bone(a, el, out)), R); draw(g.up, mul(body, bone(a, el, out)), R); const fm = mul(body, bone(el, wr, out)), l = trail('cuff'+d, loc(xf(body, d > 0 ? el : wr)), 19, .38); draw(d > 0 ? g.bare : g.fore, fm, R); draw(d > 0 ? g.cuffR : g.cuffL, shove(l.map(v => v*.09), fm, .6), R);
+    draw(g.upS, mul(body, bone(a, el, out)), R); draw(g.upS, mul(body, bone(a, el, out)), R); if (!bare) draw(g.up, mul(body, bone(a, el, out)), R); const fm = mul(body, bone(el, wr, out)), l = trail('cuff'+d, loc(xf(body, d > 0 ? el : wr)), 19, .38); draw(bare ? g.armBare : d > 0 ? g.bare : g.fore, fm, R);
+    if (!bare) draw(d > 0 ? g.cuffR : g.cuffL, shove(l.map(v => v*.09), fm, .6), R); draw(d > 0 ? g.cuffR : g.cuffL, shove(l.map(v => v*.09), fm, .6), R);
     let [h, dir, n] = grip(p, d, el, wr); const q = HS['o'+d], kk = !q || ST.snap ? 1 : 1-exp(-ST.dt/70); if (q) { dir = norm(lerp3(q[0], dir, kk)); n = norm(lerp3(q[1], n, kk)); } HS['o'+d] = [dir, n]; if (abs(dir[0]*n[0]+dir[1]*n[1]+dir[2]*n[2]) > .97) n = add(n, [d*.3,.3,.3], 1);
     const k = p.reach && d > 0 ? 1.3 : 1.04; MM.hands[d] = mul(body, mul(bone(wr, add(wr, dir, 1), n), S(d*k, k, k))); draw(handOf(d, h), MM.hands[d], R); };
   arm(-1, p.L0, p.L1); arm(1, p.R0, p.R1); if (p.wv) draw(MM.baton, chain(body, T(p.R1[0]+3, p.R1[1]+5, p.R1[2]+4), RZ(sin(t/190)*.06-.12)), R);
@@ -539,13 +627,13 @@ function inkPass() {
 }
 /* her in a look (or a preset id), on a plain ground; made on demand, kept */
 const TH = new Map(); let thc = null;
-function lookThumb(look) {
-  const preset = typeof look === 'string' && OUTFITS[look], L = preset ? null : lookFits(look), key = preset ? look : Object.values(L).join(); if (TH.has(key)) return TH.get(key); ensure();
+function lookThumb(look, big) {
+  const preset = typeof look === 'string' && OUTFITS[look], L = preset ? null : lookFits(look), key = (preset ? look : Object.values(L).join())+(big ? '@big' : ''), OK = big ? 4 : 1; if (TH.has(key)) return TH.get(key); ensure();
   const keep = Object.assign({}, ST), sp = Object.assign({}, SP), W = 96, H = 144, ow = rw, oh = rh; for (const k in SP) delete SP[k]; let url = '';
   try { size(W*4, H*4); curT = null; const cam = camLook(W, H, [34,104,430], [1,99,0], .50, W/2, H/2, 0), bg = hx('plumHi'); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, rw, rh); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearDepth(1); gl.clearColor(bg[0], bg[1], bg[2], 0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); for (let i = 0; i < 6; i++) gl.enableVertexAttribArray(i); gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(P0.p); gl.uniformMatrix4fv(P0.VP, false, new Float32Array(cam.VP)); gl.uniform3fv(P0.eye, cam.eye); gl.uniform3fv(P0.L, norm([-.3,.5,.81])); gl.uniform3fv(P0.cr, cam.x); for (const n of ['l0','l1']) gl.uniform3f(P0[n], 0, 9999, 0); for (const n of ['c0','c1','fc']) gl.uniform3f(P0[n], 0, 0, 0); gl.uniform1f(P0.fog0, 9999); gl.uniform1f(P0.nt, 0); gl.uniform1i(P0.tx, 0);
     ST.t = -1e9; marlowe(RY(.12), {t:7000, outfit:preset ? look : 'custom', look:L, reduce:true}, {t:7000, mood:'neutral', view:'talk', beat:null, lv:0, blink:false, mouth:0, face:faces[2] || (faces[2] = new Face(2)), k:1}); inkPass();
-    if (!thc) { thc = document.createElement('canvas'); thc.width = W; thc.height = H; } const x = thc.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glc, 0, 0, W, H); url = thc.toDataURL();
+    if (!thc) { thc = document.createElement('canvas'); } thc.width = W*OK; thc.height = H*OK; const x = thc.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glc, 0, 0, W*OK, H*OK); url = thc.toDataURL();
   } finally { for (const k in ST) delete ST[k]; Object.assign(ST, keep); for (const k in SP) delete SP[k]; Object.assign(SP, sp); if (ow) size(ow, oh); }
   if (TH.size > 80) TH.delete(TH.keys().next().value); TH.set(key, url); return url; }
 function scene3(ctx, W, H, S0) {
@@ -601,7 +689,7 @@ let want = true; // s.three === false asks for the 2D scene
 G.drawScene = function (ctx, W, H, s) { want = !(s && s.three === false); if (!dead && want) try { if (scene3(ctx, W, H, s) !== false) return; } catch (e) { dead = true; api.error = String(e && e.message || e); if (G.console) console.warn('world3d: back to 2D,', api.error); } if (ctx.canvas.height <= H) return D2.scene(ctx, W, H, s); if (!flat || flat.width !== W) { flat = document.createElement('canvas'); flat.width = W; flat.height = H; } D2.scene(flat.getContext('2d'), W, H, s); blit(ctx, flat, false); };
 G.BOARD = function (W, H) { return D2.board(W, H); };
 /* 2D fallback: only the portrait box is known there */
-G.WARDROBE = WARDROBE; G.lookFits = lookFits; G.LOOK_THUMB = function (look) { if (!dead) try { return lookThumb(look); } catch (e) { api.error = String(e && e.message || e); } return D2.fit ? D2.fit('track') : ''; };
+G.WARDROBE = WARDROBE; G.lookFits = lookFits; G.LOOK_THUMB = function (look, big) { if (!dead) try { return lookThumb(look, big); } catch (e) { api.error = String(e && e.message || e); } return D2.fit ? D2.fit('track') : ''; };
 G.HITS = function (W, H) { if (!dead && want) try { return hits(W, H || 240); } catch (e) { dead = true; api.error = String(e && e.message || e); }
   const f = D2.face(W, H || 240), o = {}; for (const n of ['hair','headphones','face','hand','badge','body','speaker','mic','turntable','cat','lava','plant','disco','poster','keyboard','monitor']) o[n] = null; o.hair = [f.x, f.y, f.s, f.s]; o.face = [round(f.x+f.s*.28), round(f.y+f.s*.42), round(f.s*.44), round(f.s*.36)]; return o; };
 G.FACE = function (W, H) { if (dead || !want) return D2.face(W, H); const L = setup(W|0), q = EZ/(EZ-L.mz), s = round(90*L.k*q), cx = W/2 + L.ex + (L.mx-L.ex)*q, cy = L.fy - (L.ey + (L.my+(HC+4)*L.k-L.ey)*q); return {x:max(0, round(cx-s/2)), y:max(0, round(cy-s/2)), s}; };

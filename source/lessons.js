@@ -356,7 +356,7 @@ const MODELINES={
   juke:'Sit and listen. Knowing how it should sound is half of knowing when it does not.',
   report:'What actually happened, not how it felt. We look for the pattern in the mistakes.',
   office:'Door is open. Ask me about a bar, a chord, or why your mix is muddy.',
-  shop:'A few bits for the studio. None of it will play the piano for you.',
+  shop:'Have a rummage. Trying things on is free. Pockets are extra.',
   settings:'Check the microphone first. If I cannot hear you, I cannot help you.'
 };
 

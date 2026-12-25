@@ -44,15 +44,15 @@ function tools(list){const n=$('tools');n.replaceChildren();for(const b of list)
 let navN=0;
 function setView(v){navN++;run=null;voice.stop();kb.labels=null;if(mode){mode.exit&&mode.exit();mode=null}stopDemo();if(snd)snd.stopAll();wantReq=null;view=v;game.dataset.view=v;$('panel').replaceChildren();$('panel').onkeydown=null;
   kb.targets=[];kb.good=[];kb.bad=[];$('title').textContent=TITLES[v]||(cur&&['talk','play','result'].includes(v)?cur.stage.title:MODES[v]?MODES[v].title:'');
-  $('back').hidden=v==='home';tools([]);const k=['talk','play','lab','blitz','free','juke','ear'].includes(v);game.dataset.keys=k?'on':'off';resize()}
+  $('back').hidden=v==='home';$('back').textContent=v==='shop'?'Back':'Menu';$('coins').disabled=v==='play'||v==='shop';tools([]);const k=['talk','play','lab','blitz','free','juke','ear'].includes(v);game.dataset.keys=k?'on':'off';resize()}
 function showKeys(on){game.dataset.keys=on?'on':'off';resize()}
-function go(v,arg){run=null;show=null;if(v==='home')return home();if(v==='lessons')return lessons();if(v==='office')return office();if(v==='songs')return songs();if(v==='daily')return daily();if(v==='talk')return openStage(arg);
+function go(v,arg){if(v==='shop'){if(view!=='shop')shopFrom=view==='talk'&&cur?['talk',cur.stage.id]:['play','result','styles','title'].includes(view)?null:[view];if(arg&&typeof CLOSET!=='undefined')CLOSET.tab=arg}run=null;show=null;if(v==='home')return home();if(v==='lessons')return lessons();if(v==='office')return office();if(v==='songs')return songs();if(v==='daily')return daily();if(v==='talk')return openStage(arg);
   if(v==='station'&&hasStation())return station();if(v==='arcade')return arcade();if(v==='more')return more();const M=gameOf(v)||MODES[v];
   if(!M||!M.enter)return home();cur=null;setView(v);$('title').textContent=M.title||M.name||TITLES[v]||'';say(MODELINES[v]||M.line||M.sub||'');mode=M;histN=S.hist.length;mode.enter(api);if(v==='settings')extras()}
 function extras(){const b=(k,t,d)=>({id:'t-'+k,text:t+((S.set[k]===undefined?d:S.set[k])?': on':': off'),on:()=>{S.set[k]=!(S.set[k]===undefined?d:S.set[k]);save();resize();extras()}});
   tools([b('phones','I wear headphones',false),is3d()!==null&&b('studio3d','3D studio',true)])}
 function home(){cur=null;queue=[];setView('home');const id=nextStage(S),st=STAGES.find(s=>s.id===id)||STAGES[0];
-  const T=[['lessons','Lessons','Satie, step by step'],['songs','Songs','Warm-ups and cousins'],['arcade','Arcade','Piano games, high scores'],hasStation()&&['station','The station','Quests and upgrades'],['lab','Chord lab','Build chords, loop them'],['juke','Jukebox','Piano or garage remix'],typeof LIFE!=='undefined'&&['room','Marlowe\'s place','Her room, and trips out'],['hang','Hang out','Chat, dance, high five'],['office','Office hours','Ask Marlowe anything'],['more','More','Daily mix, free play, shop']].filter(Boolean);
+  const T=[['lessons','Lessons','Satie, step by step'],['songs','Songs','Warm-ups and cousins'],['arcade','Arcade','Piano games, high scores'],hasStation()&&['station','The station','Quests and upgrades'],['lab','Chord lab','Build chords, loop them'],['juke','Jukebox','Piano or garage remix'],typeof LIFE!=='undefined'&&['room','Marlowe\'s place','Her room, and trips out'],['shop','Wardrobe and shop','Dress her, spend coins'],['hang','Hang out','Chat, dance, high five'],['office','Office hours','Ask Marlowe anything'],['more','More','Daily mix, report, settings']].filter(Boolean);
   homeMenu($('panel'),{tiles:T.map(([id,title,sub])=>({id,title,sub})),next:{title:st.title,sub:st.unit},coins:S.coins,streak:streak(),onPick:i=>{ensureAudio();blip('ok');go(i)},onContinue:()=>{ensureAudio();blip('ok');openStage(st.id)}});
   say(IDLE[Math.floor(Math.random()*IDLE.length)],'neutral',false)}
 const hasStation=()=>typeof STATION!=='undefined'&&!!STATION&&typeof stationView==='function';
@@ -67,11 +67,13 @@ function sideRun(){const n=S.hist.length,h=S.hist[n-1];if(histN<0||n<=histN){his
   setTimeout(()=>{const e=document.querySelector('#panel .m-big'),x=e?parseInt(e.textContent):NaN,best=(S.best||{})[h.id]||0;aired(T=>T.onMode(S,id,id==='ear'?h.acc:id==='blitz'?(x||0):best,Date.now()))},60)}
 const gameList=()=>typeof GAMES==='undefined'||!GAMES?[]:Array.isArray(GAMES)?GAMES.map(g=>[g.id,g]):Object.entries(GAMES);
 const gameOf=v=>{const e=gameList().find(e=>e[0]===v);return e&&e[1]};
-const PARENT=v=>gameOf(v)||v==='blitz'||v==='ear'?'arcade':['free','report','shop','settings'].includes(v)?'more':null;
-function back(){if(view==='home')return;if(view==='styles'&&cur)return toTalk('Pick your next move.');if(view==='talk'&&cur&&!cur.mix)return go(cur.stage.tracks?'songs':'lessons');go(PARENT(view)||'home')}
+const PARENT=v=>gameOf(v)||v==='blitz'||v==='ear'?'arcade':['free','report','settings'].includes(v)?'more':null;
+/* the shop opens from anywhere, so Back returns to where you were */
+let shopFrom=null;
+function back(){if(view==='home')return;if(view==='shop'&&shopFrom){const [v,id]=shopFrom;shopFrom=null;return v==='talk'?openStage(id):go(v)}if(view==='styles'&&cur)return toTalk('Pick your next move.');if(view==='talk'&&cur&&!cur.mix)return go(cur.stage.tracks?'songs':'lessons');go(PARENT(view)||'home')}
 function hub(v,title,line,T){cur=null;queue=[];setView(v);$('title').textContent=title;hubMenu($('panel'),{tiles:T.map(([id,title,sub])=>({id,title,sub})),onPick:i=>{ensureAudio();blip('ok');go(i)}});say(line,'neutral',false)}
 const arcade=()=>hub('arcade','Arcade','Every machine here is your piano in disguise. Pick one and play it with real notes.',[...gameList().map(([id,g])=>[id,g.title||g.name||id,g.sub||g.blurb||g.desc||'']),['blitz','Note blitz','60 seconds of reading'],['ear','Ear test','Name that chord']]);
-const more=()=>hub('more','More','The back room. Useful things live here.',[['daily','Daily mix','Old lessons, shuffled'],['free','Free play','See what you play'],['report','Report card','Your trouble keys'],['shop','Sticker shop','Decorate the studio'],['settings','Settings','Voice, hints, mic, Casio cable']]);
+const more=()=>hub('more','More','The back room. Useful things live here.',[['daily','Daily mix','Old lessons, shuffled'],['free','Free play','See what you play'],['report','Report card','Your trouble keys'],['settings','Settings','Voice, hints, mic, Casio cable']]);
 function streak(){let n=0;const d=new Date(),k=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');if(!S.days.includes(k(d)))d.setDate(d.getDate()-1);while(S.days.includes(k(d))){n++;d.setDate(d.getDate()-1)}return n}
 function lessons(){setView('lessons');const r=nextStage(S);lessonsMenu($('panel'),{stages:STAGES.map(s=>({id:s.id,unit:s.unit,title:s.title,hands:s.hands,stars:(S.stars[s.id]||{}).n||0,rec:s.id===r})),onPick:id=>{ensureAudio();blip('ok');openStage(id)}});say(MODELINES.lessons,'neutral',false)}
 function songs(){setView('songs');songsMenu($('panel'),{songs:SONGS.map(s=>({...s,stars:(S.stars[s.id]||{}).n||0})),onPick:id=>{ensureAudio();blip('ok');openStage(id)}});say('Warm-ups, cousins of the Satie, and where to go after. Same hands, different rooms.','neutral',false)}
@@ -234,6 +236,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const f=
   if(game.dataset.keys!=='on')return;const k=e.key.toLowerCase();if(k==='z'||k==='x'){oct=clamp(oct+(k==='z'?-12:12),36,84);return}
   const i=TYPE.indexOf(k);if(i<0||e.repeat||down[k]!=null)return;down[k]=oct+i;ensureAudio().then(()=>noteOn(oct+i,'mac'))});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(down[k]!=null){noteOff(down[k]);delete down[k]}});
+$('coins').onclick=()=>{ensureAudio();blip('ok');go('shop','fits')};
 $('back').onclick=()=>{blip('back');if(view==='play')$('t-stop').click();else back()};
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
 

@@ -136,17 +136,20 @@ function castLine(R, p, w0, w1) { for (const [a, b] of [['tealSh','tealDk'],['te
 /* wardrobe: garments share one body; colours are swapped in, details are drawn on top */
 const OUTFITS = [
   {id:'track', name:'Track jacket', price:0, blurb:'Teal zip-up, two stripes, backstage pass. The classic.'},
-  {id:'recital', name:'Recital velvet', price:0, blurb:'Emerald blazer, black dress, best behaviour.'},
-  {id:'raver', name:'Rave puffer', price:20, blurb:'UV orange puffer, cargos and a bucket hat. Bring water.'},
-  {id:'winter', name:'Winter knit', price:0, blurb:'Snowflake jumper, big scarf, sensible boots.'},
-  {id:'denim', name:'Denim and pins', price:15, blurb:'Pin badges, stripy top, jeans with room to dance.'},
-  {id:'conductor', name:'Tailcoat', price:30, blurb:'Waistcoat, bow tie and tails. The baton finally makes sense.'}
+  {id:'base', name:'Gym kit', price:0, blurb:'Sleeveless top, bike shorts, trainers. For carrying speakers up nine floors.'},
+  {id:'recital', name:'Recital velvet', price:0, blurb:'Emerald blazer, black dress, best behaviour.', blurb3:'Burgundy jacket, long skirt, best behaviour.'},
+  {id:'raver', name:'Rave puffer', price:20, blurb:'UV orange puffer, cargos and a bucket hat. Bring water.', name3:'Rave jacket', blurb3:'Dark jacket, green trim, very pink trousers. Bring water.'},
+  {id:'lingerie', name:'Bra and panties', price:0, need:24, blurb:'Matching set, nothing over it. Earned, not bought.'},
+  {id:'winter', name:'Winter knit', price:0, blurb:'Snowflake jumper, big scarf, sensible boots.', name3:'Winter layers', blurb3:'Rust jacket, big scarf, blue trousers.'},
+  {id:'denim', name:'Denim and pins', price:15, blurb:'Pin badges, stripy top, jeans with room to dance.', name3:'Double denim', blurb3:'Denim on denim, gold stripes, room to dance.'},
+  {id:'conductor', name:'Tailcoat', price:30, blurb:'Waistcoat, bow tie and tails. The baton finally makes sense.', blurb3:'Midnight jacket, pale collar and tails. The baton finally makes sense.'}
 ];
 const swap = (j, t, top) => { const m = new Uint8Array(256); for (let i = 0; i < 256; i++) m[i] = i; const set = (a, b) => ['Hi','','Sh','Dk'].forEach(s => { m[I[a + s]] = I[b + s]; }); if (j) set('teal', j); if (t) set('trou', t); if (top) { m[I.jktSh] = I[top[0]]; m[I.jkt] = I[top[1]]; } return m; };
 const FIT = {   // leg = thigh, knee, ankle widths; puff = extra sleeve width
   track:{map:null, leg:[16.4,10,8.6], puff:0, shoe:'trainer', stripes:1},
   recital:{map:swap('em','bk',['bkSh','bk']), leg:[13,8.6,6.2], puff:0, shoe:'flat'},
   raver:{map:swap('or','kh',['bkSh','bk']), leg:[17,12,11], puff:2.6, shoe:'trainer', hat:1},
+  lingerie:{map:swap(null,'pink',['pink','pink']), leg:[14,9,7], puff:0, shoe:'flat', lingerie:1},
   winter:{map:swap('cr',null,null), leg:[16,10,8.4], puff:1.2, shoe:'boot'},
   denim:{map:swap('dn','dn',['white','white']), leg:[16.6,12,13], puff:.4, shoe:'trainer'},
   conductor:{map:swap('bk','bk',['white','white']), leg:[15.6,9.6,8], puff:0, shoe:'flat'}
@@ -272,13 +275,13 @@ function drawProf(sc, o) {
   // bust and side seams
   R.line([C(-10,3), C(-7.6,5.6), C(-4.6,5.8)], I.tealDk, 1, 1, only('teal','tealSh')); R.line([C(5.4,5.8), C(8.4,5.4), C(10.6,3)], I.tealSh, 1, 1, T);
   // hem rib
-  R.shape([H(-12,-9.6), H(-13,-5.6), H(0,-4), H(13,-5.6), H(12,-9.6), H(0,-8.4)], I.tealSh); for (const x of [-8,-4,4,8]) R.line([H(x,-8.4), H(x,-6)], I.tealDk, 1);
+  if (W !== 'lingerie') R.shape([H(-12,-9.6), H(-13,-5.6), H(0,-4), H(13,-5.6), H(12,-9.6), H(0,-8.4)], I.tealSh); for (const x of [-8,-4,4,8]) R.line([H(x,-8.4), H(x,-6)], I.tealDk, 1);
   if (W === 'recital') for (const d of [-1, 1]) { const t = [H(d*2,-9), H(d*12.4,-9), H(d*15.6,3), H(d*17,22), H(d*8,24), H(d*4,6)]; R.shape(t, I.teal); R.fill([H(d*2-4,-9), H(d*12.4-9,-9), H(d*15.6-8,3), H(d*17-7,24), H(d*8-8,24)], I.tealSh, only('teal')); R.line([H(d*13,-2), H(d*14.6,18)], I.tealHi, 1); }
   // neck + collarbones
   const top = [nk[0] + p[6] * .4, nk[1] - 6]; R.line([C(.4,-6), top], I.skin, 7.4, 6.8); R.fill([C(-4.6,-8), C(5,-8), C(2.6,-3.4), C(.4,-2.2), C(-2.2,-3.4)], I.skin); R.fill([[top[0]-5,top[1]-2],[top[0]+5,top[1]-2],[top[0]+3.6,top[1]+3.4],[top[0]-1,top[1]+4.6],[top[0]-4.6,top[1]+6]], I.skinCool, onSk); R.line([C(-3,-5.6), C(-.6,-4.8)], I.skinSh, 1, 1, onSk); R.line([C(3.6,-5.6), C(1.6,-4.8)], I.skinSh, 1, 1, onSk);
   fitFront(R, W, O, C, H, wa, nk, top, zip);
   // collar, turned down
-  if (W !== 'winter' && W !== 'conductor') { R.shape([C(-3.8,-11.4), C(-8.4,-9.4), C(-9.6,-4), C(-4.8,-1.6), C(-4.4,-6)].map((v, i) => i ? v : [...v, 1]), I.teal); R.shape([C(4.2,-11.4), C(8.8,-9.4), C(10,-4), C(5.4,-1.6), C(4.8,-6)].map((v, i) => i ? v : [...v, 1]), I.teal); if (O.stripes) R.line([C(-7.6,-8), C(-8.2,-4.6)], I.stripe, 1); if (O.stripes) R.line([C(8,-8), C(8.8,-4.6)], I.stripe, 1); }
+  if (W !== 'winter' && W !== 'conductor' && W !== 'lingerie') { R.shape([C(-3.8,-11.4), C(-8.4,-9.4), C(-9.6,-4), C(-4.8,-1.6), C(-4.4,-6)].map((v, i) => i ? v : [...v, 1]), I.teal); R.shape([C(4.2,-11.4), C(8.8,-9.4), C(10,-4), C(5.4,-1.6), C(4.8,-6)].map((v, i) => i ? v : [...v, 1]), I.teal); if (O.stripes) R.line([C(-7.6,-8), C(-8.2,-4.6)], I.stripe, 1); if (O.stripes) R.line([C(8,-8), C(8.8,-4.6)], I.stripe, 1); }
   if (W === 'winter') scarf(R, C, top);
   // backstage pass on a lanyard
   if (W === 'track') { const b = [mix(C(.6,9), wa, .3)[0] + p[27 + 1] || 0, 0], bx = C(.4, 9)[0] + (p[28] || 0), by = C(.4, 9)[1]; R.line([C(-3.4,-6), [bx - .6, by - 3]], I.red, 1); R.line([C(4,-6), [bx + .6, by - 3]], I.red, 1); if (!o.fold) { R.shape([[bx-3.4,by-3,1],[bx+3.4,by-3,1],[bx+3.4,by+5.4,1],[bx-3.4,by+5.4,1]], I.cream); R.rect(0,0,0,0,0); R.line([[bx-1.6,by-.6],[bx+1.8,by-.6]], I.green, 1.8); R.line([[bx-1.6,by+2.6],[bx+1.4,by+2.6]], I.plumLt, 1); } }
@@ -295,6 +298,15 @@ function drawProf(sc, o) {
 }
 /* what shows down the front of each outfit */
 function fitFront(R, W, O, C, H, wa, nk, top, zip) {
+  if (W === 'lingerie') {
+    R.fill([C(-9,-11), C(9,-11), C(11,4), [wa[0]+8,wa[1]+2], [wa[0]-8,wa[1]+2]], I.skin, only('teal','tealSh','tealHi'));
+    R.line([C(-9,-10), C(-10,4), [wa[0]-7,wa[1]+3]], I.ink, 1); R.line([C(9,-10), C(10,4), [wa[0]+7,wa[1]+3]], I.ink, 1);
+    for (const d of [-1,1]) { const c = C(d*5.4, 2); R.fill(ell(c[0], c[1], 5.4, 4.6), I.pink); R.fill(ell(c[0], c[1], 4, 3.4), I.pink); R.line([[c[0]-4,c[1]+3.4],[c[0]+4,c[1]+3.4]], I.pink, 2.4); }
+    R.line([C(-5.4,6), C(0,7), C(5.4,6)], I.pink, 2.6); R.line([C(-5,-8), C(-6.6,-3)], I.pink, 1.4); R.line([C(5,-8), C(6.6,-3)], I.pink, 1.4);
+    R.fill(ell(C(.6,3)[0], C(.6,3)[1], 1.4, 1.4), I.gold);
+    const kn = [H(-11,-9), H(-13.4,-2), H(-7,4), H(0,4.6), H(7,4), H(13.4,-2), H(11,-9)];
+    R.fill(kn, I.pink, only('trou','trouSh')); R.line([[H(-11,-9),H(-13.4,-2),H(-7,4)]], I.pinkSh, 1); R.line([[H(11,-9),H(13.4,-2),H(7,4)]], I.pinkSh, 1);
+  }
   if (W === 'recital') { R.line([C(-6,-4), C(-8.4,2), C(-5,3), zip], I.tealDk, 1.2); R.line([C(6.6,-4), C(9,2), C(5.8,3), zip], I.tealDk, 1.2); R.fill(ell(C(9.6,5)[0], C(9.6,5)[1], 2.6, 2.6), I.ink); R.fill(ell(C(9.6,5)[0], C(9.6,5)[1], 1.8, 1.8), I.gold); R.dot(C(9.4,4.6)[0], C(9.4,4.6)[1], I.white); R.line([C(-2.6,-5), C(.6,-2.8), C(3.8,-5)], I.white, 1); }
   else if (W === 'raver') { const T = only('teal','tealSh'); for (const y of [0, 7]) R.line([C(-14,y), C(-4,y+2)], I.tealDk, 1, 1, T), R.line([C(5,y+2), C(14,y)], I.tealDk, 1, 1, T); R.line([[wa[0]-10,wa[1]+2],[wa[0]+10,wa[1]+2]], I.tealDk, 1, 1, T); R.line([C(9,2), C(12,2)], I.tealHi, 1.6); R.line([C(9,9), C(11,9)], I.tealHi, 1.4); R.fill([C(-3,1), C(1,0), C(-.4,4), C(3,4), C(-1.4,10), C(-.6,6), C(-3,6)].map(v => [...v, 1]), I.greenHi, only('jktSh','jkt')); }
   else if (W === 'winter') { const b = [C(-7,-10), C(-7,2), [wa[0]-5, wa[1]], H(-7,-9), H(7,-9), [wa[0]+5, wa[1]], C(7,2), C(7,-10)]; R.fill(b, I.teal); R.fill([C(-8,6), C(0,8), C(8,6), [wa[0]+3,wa[1]-2], [wa[0]-6,wa[1]-2]], I.tealSh, only('teal')); for (const q of [C(-7,4), C(1,3), C(8.6,4)]) snow(R, q[0], q[1], I.stripe); snow(R, wa[0] - 2.6, wa[1] + 2, I.stripe); snow(R, wa[0] + 4, wa[1] + 2.6, I.stripe); for (let x = -11; x < 12; x += 3) { const q = C(x, 9.6 - Math.abs(x) * .12); R.dot(q[0], q[1], I.stripe, only('teal','tealSh')); } }

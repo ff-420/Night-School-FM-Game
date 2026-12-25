@@ -16,21 +16,22 @@ const Babble=(()=>{
       if(/[.,!?:;]/.test(w)){r.push({rest:/[.!?]/.test(w)?.34:.17,q:w==='?'});continue}
       const s=w.replace(/e$/,(m,i)=>i>2?'':m).match(/[^aeiouy']*[aeiouy]+/g)||[w[0]+'u'];s.forEach((x,i)=>{const v=x.match(/[aeiouy]+$/);r.push({c:x[0],v:(v?v[0]:'u'),end:i===s.length-1})})}
     return r}
-  function syllable(p,at,len,f0,vol){const g=ac.createGain(),o=ac.createOscillator(),soft=SOFT.includes(p.c),h=HISS[p.c],on=at+(h?.028:soft?.012:0),off=at+len;
+  function syllable(p,at,len,f0,vol,sultry){const g=ac.createGain(),o=ac.createOscillator(),soft=SOFT.includes(p.c),h=HISS[p.c],on=at+(h?.028:soft?.012:0),off=at+len;
     o.type='sawtooth';o.frequency.setValueAtTime(f0*1.03,on);o.frequency.linearRampToValueAtTime(f0*.96,off);
-    g.gain.setValueAtTime(0,on);g.gain.linearRampToValueAtTime(vol,on+.016);g.gain.setValueAtTime(vol,Math.max(on+.017,off-.03));g.gain.linearRampToValueAtTime(0,off);
+    g.gain.setValueAtTime(0,on);g.gain.linearRampToValueAtTime(vol,on+(sultry?.032:.016));g.gain.setValueAtTime(vol,Math.max(on+.017,off-.03));g.gain.linearRampToValueAtTime(0,off);
     const a=V[p.v[0]]||V.a,b=V[p.v[p.v.length-1]]||a;
     a.forEach((f,i)=>{const q=ac.createBiquadFilter(),k=ac.createGain();q.type='bandpass';q.Q.value=[7,10,12][i];q.frequency.setValueAtTime(soft?f*.7:f,on);q.frequency.linearRampToValueAtTime(f,on+.03);q.frequency.linearRampToValueAtTime(b[i],off);k.gain.value=[1.5,1,.55][i];o.connect(q);q.connect(k);k.connect(g)});
     g.connect(out.input);o.start(on);o.stop(off+.02);live.push(o);
+    if(sultry){const n=ac.createBufferSource(),q=ac.createBiquadFilter(),k=ac.createGain();n.buffer=noise;q.type='bandpass';q.frequency.value=1400;q.Q.value=.7;k.gain.setValueAtTime(0,on);k.gain.linearRampToValueAtTime(vol*.16,on+.04);k.gain.linearRampToValueAtTime(0,off);n.connect(q);q.connect(k);k.connect(out.input);n.start(at,Math.random()*.3,len+.05);live.push(n)}
     if(h){const n=ac.createBufferSource(),q=ac.createBiquadFilter(),k=ac.createGain();n.buffer=noise;q.type='bandpass';q.frequency.value=h;q.Q.value=1.4;k.gain.setValueAtTime(vol*('szfx'.includes(p.c)?.5:.75),at);k.gain.exponentialRampToValueAtTime(.001,at+('szfx'.includes(p.c)?.055:.03));n.connect(q);q.connect(k);k.connect(out.input);n.start(at,Math.random()*.3,.08);live.push(n)}}
   let turn=0;
   /* resolves true when the line is over, false if it was cut off */
-  function say(text,{pitch='mid',rate='normal'}={}){setup();stop();const me=++turn,sy=parse(text),base=({low:158,mid:188,high:235})[pitch]||208,L=({slow:.135,normal:.122,quick:.092})[rate]||.108;let t=ac.currentTime+.04,k=0;
+  function say(text,{pitch='mid',rate='normal',sultry=false}={}){setup();stop();const me=++turn,sy=parse(text),base=(({low:158,mid:188,high:235})[pitch]||208)*(sultry?.92:1),L=(({slow:.135,normal:.122,quick:.092})[rate]||.108)*(sultry?1.2:1);let t=ac.currentTime+.04,k=0;
     const lead=sy.map((p,i)=>{let j=i;while(j<sy.length&&!sy[j].rest)j++;return{left:j-i,q:!!(sy[j]&&sy[j].q)}});
     sy.forEach((p,i)=>{if(p.rest){t+=p.rest;k=0;return}
       /* melody of speech: start high, drift down, lift at the end of a question, small bounce between syllables */
       const fall=Math.max(-.16,-.018*k),lift=lead[i].q&&lead[i].left<=2?.24:lead[i].left===1?-.07:0,b=(k%2?.05:-.02)+(Math.sin(i*2.4)*.045),len=L*(p.v.length>1?1.25:1)*(p.end?1.12:1);
-      syllable(p,t,len,base*2**(.12+fall+lift+b),.5);t+=len+(p.end?.022:.004);k++});
+      syllable(p,t,len,base*2**(.12+fall+lift+b),.5,sultry);t+=len+(p.end?(sultry?.05:.022):.004);k++});
     const ms=(t-ac.currentTime)*1000+60;return new Promise(r=>setTimeout(()=>r(me===turn),ms))}
   function stop(){turn++;for(const n of live)try{n.stop()}catch(e){}live=[]}
   return{say,stop,parse}
