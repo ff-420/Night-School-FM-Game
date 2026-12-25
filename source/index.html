@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Night School FM</title>
+<meta name="claude:search" content="A piano-learning game that teaches Satie's Gymnopédie No. 1 step by step. It listens to a real piano through the microphone, shows the notes live, and scrolls them down a rhythm-game note highway while a pirate-radio piano professor coaches. Handheld-era pixel art look, with lessons, drills, a chord lab, ear test, note blitz and a garage remix jukebox.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito+Sans:wght@400;700;800&family=Pixelify+Sans:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="skin.css">
+</head><body>
+<main id="game" data-view="home" data-keys="off">
+<header id="bar"><button id="back" aria-label="Back to menu">Menu</button><h1 id="title">Night School FM</h1><span id="coins">0</span><button id="mic"><i></i><b>Mic off</b></button></header>
+<section id="stage"><canvas id="scene" aria-hidden="true"></canvas><canvas id="board" aria-hidden="true"></canvas><canvas id="hwy" aria-hidden="true"></canvas>
+<canvas id="strip" aria-hidden="true"></canvas>
+<div id="hud"><div id="face"><canvas width="96" height="96"></canvas></div><p id="quip" aria-live="polite"></p><div id="chord"></div><div id="score">0</div><div id="combo"></div><div id="signal"><i></i></div></div>
+<div id="panel" class="panel"></div>
+<div id="say" class="say"><b class="name">Prof. Marlowe</b><p aria-live="polite"></p><button id="next" aria-label="Next line">Next</button><div id="dots" aria-hidden="true"></div></div></section>
+<canvas id="keys" role="img" aria-label="Piano keyboard showing the notes to play and the notes heard"></canvas>
+<div id="mini"><canvas aria-hidden="true"></canvas></div>
+<nav id="tools"></nav>
+</main>
+<script src="core.js"></script><script src="lessons.js"></script><script src="art.js"></script><script src="world3d.js"></script><script src="places3d.js"></script><script src="sound.js"></script><script src="staff.js"></script><script src="highway.js"></script><script src="menus.js"></script><script src="modes.js"></script><script src="songs.js"></script><script src="results.js"></script><script src="cloud.js"></script><script src="games.js"></script><script src="station.js"></script><script src="playstyles.js"></script><script src="babble.js"></script><script src="hang.js"></script><script src="company.js"></script><script src="room.js"></script><script src="game.js"></script>
+</body></html>
