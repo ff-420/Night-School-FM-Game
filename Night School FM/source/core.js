@@ -1,3 +1,4 @@
+
 /* ---------- The score: Satie, Gymnopédie No. 1 (1888, public domain), checked against the Mutopia edition ----------
    Each bar: [bass note, left-hand chord on beat 2, chord name, right-hand melody "note:beats/finger"].
    Bars 1-39 are the first time through, 40-47 the second ending. B1 and A1 are lifted an octave: a 61-key board stops at C2. */
