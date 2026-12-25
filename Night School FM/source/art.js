@@ -137,11 +137,11 @@ function castLine(R, p, w0, w1) { for (const [a, b] of [['tealSh','tealDk'],['te
 const OUTFITS = [
   {id:'track', name:'Track jacket', price:0, blurb:'Teal zip-up, two stripes, backstage pass. The classic.'},
   {id:'base', name:'Gym kit', price:0, blurb:'Sleeveless top, bike shorts, trainers. For carrying speakers up nine floors.'},
-  {id:'recital', name:'Recital velvet', price:0, blurb:'Emerald blazer, black dress, best behaviour.'},
-  {id:'raver', name:'Rave puffer', price:20, blurb:'UV orange puffer, cargos and a bucket hat. Bring water.'},
-  {id:'winter', name:'Winter knit', price:0, blurb:'Snowflake jumper, big scarf, sensible boots.'},
-  {id:'denim', name:'Denim and pins', price:15, blurb:'Pin badges, stripy top, jeans with room to dance.'},
-  {id:'conductor', name:'Tailcoat', price:30, blurb:'Waistcoat, bow tie and tails. The baton finally makes sense.'}
+  {id:'recital', name:'Recital velvet', price:0, blurb:'Emerald blazer, black dress, best behaviour.', blurb3:'Burgundy jacket, long skirt, best behaviour.'},
+  {id:'raver', name:'Rave puffer', price:20, blurb:'UV orange puffer, cargos and a bucket hat. Bring water.', name3:'Rave jacket', blurb3:'Dark jacket, green trim, very pink trousers. Bring water.'},
+  {id:'winter', name:'Winter knit', price:0, blurb:'Snowflake jumper, big scarf, sensible boots.', name3:'Winter layers', blurb3:'Rust jacket, big scarf, blue trousers.'},
+  {id:'denim', name:'Denim and pins', price:15, blurb:'Pin badges, stripy top, jeans with room to dance.', name3:'Double denim', blurb3:'Denim on denim, gold stripes, room to dance.'},
+  {id:'conductor', name:'Tailcoat', price:30, blurb:'Waistcoat, bow tie and tails. The baton finally makes sense.', blurb3:'Midnight jacket, pale collar and tails. The baton finally makes sense.'}
 ];
 const swap = (j, t, top) => { const m = new Uint8Array(256); for (let i = 0; i < 256; i++) m[i] = i; const set = (a, b) => ['Hi','','Sh','Dk'].forEach(s => { m[I[a + s]] = I[b + s]; }); if (j) set('teal', j); if (t) set('trou', t); if (top) { m[I.jktSh] = I[top[0]]; m[I.jkt] = I[top[1]]; } return m; };
 const FIT = {   // leg = thigh, knee, ankle widths; puff = extra sleeve width

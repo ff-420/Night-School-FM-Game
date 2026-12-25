@@ -610,13 +610,13 @@ function inkPass() {
 }
 /* her in a look (or a preset id), on a plain ground; made on demand, kept */
 const TH = new Map(); let thc = null;
-function lookThumb(look) {
-  const preset = typeof look === 'string' && OUTFITS[look], L = preset ? null : lookFits(look), key = preset ? look : Object.values(L).join(); if (TH.has(key)) return TH.get(key); ensure();
+function lookThumb(look, big) {
+  const preset = typeof look === 'string' && OUTFITS[look], L = preset ? null : lookFits(look), key = (preset ? look : Object.values(L).join())+(big ? '@big' : ''), OK = big ? 4 : 1; if (TH.has(key)) return TH.get(key); ensure();
   const keep = Object.assign({}, ST), sp = Object.assign({}, SP), W = 96, H = 144, ow = rw, oh = rh; for (const k in SP) delete SP[k]; let url = '';
   try { size(W*4, H*4); curT = null; const cam = camLook(W, H, [34,104,430], [1,99,0], .50, W/2, H/2, 0), bg = hx('plumHi'); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, rw, rh); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearDepth(1); gl.clearColor(bg[0], bg[1], bg[2], 0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); for (let i = 0; i < 6; i++) gl.enableVertexAttribArray(i); gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(P0.p); gl.uniformMatrix4fv(P0.VP, false, new Float32Array(cam.VP)); gl.uniform3fv(P0.eye, cam.eye); gl.uniform3fv(P0.L, norm([-.3,.5,.81])); gl.uniform3fv(P0.cr, cam.x); for (const n of ['l0','l1']) gl.uniform3f(P0[n], 0, 9999, 0); for (const n of ['c0','c1','fc']) gl.uniform3f(P0[n], 0, 0, 0); gl.uniform1f(P0.fog0, 9999); gl.uniform1f(P0.nt, 0); gl.uniform1i(P0.tx, 0);
     ST.t = -1e9; marlowe(RY(.12), {t:7000, outfit:preset ? look : 'custom', look:L, reduce:true}, {t:7000, mood:'neutral', view:'talk', beat:null, lv:0, blink:false, mouth:0, face:faces[2] || (faces[2] = new Face(2)), k:1}); inkPass();
-    if (!thc) { thc = document.createElement('canvas'); thc.width = W; thc.height = H; } const x = thc.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glc, 0, 0, W, H); url = thc.toDataURL();
+    if (!thc) { thc = document.createElement('canvas'); } thc.width = W*OK; thc.height = H*OK; const x = thc.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glc, 0, 0, W*OK, H*OK); url = thc.toDataURL();
   } finally { for (const k in ST) delete ST[k]; Object.assign(ST, keep); for (const k in SP) delete SP[k]; Object.assign(SP, sp); if (ow) size(ow, oh); }
   if (TH.size > 80) TH.delete(TH.keys().next().value); TH.set(key, url); return url; }
 function scene3(ctx, W, H, S0) {
@@ -672,7 +672,7 @@ let want = true; // s.three === false asks for the 2D scene
 G.drawScene = function (ctx, W, H, s) { want = !(s && s.three === false); if (!dead && want) try { if (scene3(ctx, W, H, s) !== false) return; } catch (e) { dead = true; api.error = String(e && e.message || e); if (G.console) console.warn('world3d: back to 2D,', api.error); } if (ctx.canvas.height <= H) return D2.scene(ctx, W, H, s); if (!flat || flat.width !== W) { flat = document.createElement('canvas'); flat.width = W; flat.height = H; } D2.scene(flat.getContext('2d'), W, H, s); blit(ctx, flat, false); };
 G.BOARD = function (W, H) { return D2.board(W, H); };
 /* 2D fallback: only the portrait box is known there */
-G.WARDROBE = WARDROBE; G.lookFits = lookFits; G.LOOK_THUMB = function (look) { if (!dead) try { return lookThumb(look); } catch (e) { api.error = String(e && e.message || e); } return D2.fit ? D2.fit('track') : ''; };
+G.WARDROBE = WARDROBE; G.lookFits = lookFits; G.LOOK_THUMB = function (look, big) { if (!dead) try { return lookThumb(look, big); } catch (e) { api.error = String(e && e.message || e); } return D2.fit ? D2.fit('track') : ''; };
 G.HITS = function (W, H) { if (!dead && want) try { return hits(W, H || 240); } catch (e) { dead = true; api.error = String(e && e.message || e); }
   const f = D2.face(W, H || 240), o = {}; for (const n of ['hair','headphones','face','hand','badge','body','speaker','mic','turntable','cat','lava','plant','disco','poster','keyboard','monitor']) o[n] = null; o.hair = [f.x, f.y, f.s, f.s]; o.face = [round(f.x+f.s*.28), round(f.y+f.s*.42), round(f.s*.44), round(f.s*.36)]; return o; };
 G.FACE = function (W, H) { if (dead || !want) return D2.face(W, H); const L = setup(W|0), q = EZ/(EZ-L.mz), s = round(90*L.k*q), cx = W/2 + L.ex + (L.mx-L.ex)*q, cy = L.fy - (L.ey + (L.my+(HC+4)*L.k-L.ey)*q); return {x:max(0, round(cx-s/2)), y:max(0, round(cy-s/2)), s}; };

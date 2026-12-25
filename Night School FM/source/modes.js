@@ -86,6 +86,11 @@ button.m-slot{--c:#3b82e0;--hi:#8fc0ff;--lo:#1f529c}.m-root button.m-slot:hover:
 .m-heat .k{position:absolute;top:0;height:60%;background:#2d2458;border:1px solid #120c26}
 .m-ic{flex:none}.m-ic img,.m-ic svg{display:block;width:100%;height:100%;image-rendering:pixelated}
 .m-sw::before,.m-sw::after{display:none!important}
+.m-tabs{position:sticky;top:-10px;z-index:3;padding:8px 0;background:#1c1636}.m-closet{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+.m-mirror{position:sticky;top:52px;display:grid;gap:7px;text-align:center;justify-items:stretch}.m-mirror img{width:100%;height:min(400px,46cqh);object-fit:contain;background:#4b3a72;border:4px solid #120c26;border-radius:10px;box-sizing:border-box}
+.m-fits{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.m-root button.m-fit{--e:#6a58a8;--c:#2d2458;display:grid;justify-items:center;gap:3px;padding:10px 8px 12px;color:#fff4e0;font:600 15px/1.15 Fredoka,ui-rounded,system-ui,sans-serif;cursor:pointer;align-content:start}
+.m-root button.m-fit img{width:96px;height:144px;object-fit:contain}.m-root button.m-fit b{color:#fff4e0}.m-root button.m-fit small{font-size:14px;color:#c9bcf0}.m-root button.m-fit.lock small{color:#ffcc3d}.m-root button.m-fit.lock img{filter:saturate(.45) brightness(.8)}.m-root button.m-fit:hover{--c:#3b2f70}.m-root button.m-fit.sel{--e:#ffcc3d;--c:#3b2f70}
+.m-mixer{display:grid;gap:8px}@container (max-width:640px){.m-closet{grid-template-columns:170px minmax(0,1fr);gap:10px}}
 .m-shop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;grid-auto-rows:1fr;max-height:480px}
 .m-item{display:flex;gap:10px;align-items:center;padding:9px 10px}.m-item .m-ic{width:78px;height:78px;background:#4a3d84;border:3px solid #120c26;padding:4px}.m-item.up .m-ic{border-color:#ffcc3d;box-shadow:0 0 12px 1px #ffcc3d}.m-item .btn{margin-top:6px}
 .m-set{display:grid;grid-template-columns:1fr 1fr;gap:9px}.m-set>div{display:flex;flex-direction:column;gap:9px;min-width:0}
@@ -320,33 +325,43 @@ const report={
 
 /* ---------- sticker shop ---------- */
 const GOODS=[['plant','Desk plant',10,'Thrives on slow waltzes.'],['poster','Tour poster',15,'Paris, 1888.'],['turntable','Turntable',20,'For the garage remix.'],['lava','Lava lamp',30,'Moves at Satie speed.'],['disco','Disco ball',45,'Lights up the classroom.'],['cat','Studio cat',60,'Sits on the warm amp.']];
-const shop={
-  enter(){api.showKeys(false);this.render();},
-  render(){const S=api.S,own=S.owned||(S.owned=[]),on=S.on||(S.on=[]),c=S.coins||0;
-    draw(`<div class="m-row"><span class="m-ic" style="width:32px;height:32px">${pic('coin')}</span><h2>${c} coin${c===1?'':'s'}</h2><span class="m-sp"></span><span>${own.filter(i=>GOODS.some(g=>g[0]===i)).length} of ${GOODS.length} collected</span></div><div class="m-shop">${GOODS.map(([id,n,p,t],i)=>{const o=own.includes(id),u=on.includes(id);
-      return `<div class="m-box m-item ${u?'up':''}"><span class="m-ic">${pic(id)}</span><div style="min-width:0"><h3>${n}</h3><p class="m-sub">${t}</p><button class="btn ${o?u?'':'hot':c>=p?'hot':''}" data-a="${o?'tog':'buy'}:${id}" ${i?'':'data-focus'}>${o?u?'Put away':'Put up':`Buy, ${p}`}</button></div></div>`}).join('')}</div>${this.wardrobe()}${this.dress()}`)},
-  /* outfits come from art.js; the choice lives in S.set.outfit, which art.js reads when it draws her */
-  wardrobe(){if(typeof OUTFITS==='undefined')return '';const S=api.S,now=S.set.outfit||'track',c=S.coins||0;
-    return `<h2 class="m-pl" style="margin:14px 0 8px">Marlowe's wardrobe</h2><div class="m-shop" style="max-height:none">${OUTFITS.map(o=>{const have=!o.price||S.owned.includes('fit-'+o.id),on=now===o.id;let t='';try{t=o.id==='base'&&typeof LOOK_THUMB==='function'&&typeof WORLD3D!=='undefined'&&WORLD3D.active?LOOK_THUMB('base'):OUTFIT_THUMB(o.id)}catch(e){}
-      return `<div class="m-box m-item ${on?'up':''}">${t?`<img src="${t}" alt="" style="width:60px;height:90px;object-fit:contain;image-rendering:pixelated">`:''}<div style="min-width:0"><h3>${esc(o.name)}</h3><p class="m-sub">${esc(o.blurb||'')}</p><button class="btn ${on?'':have||c>=o.price?'hot':''}" data-a="fit:${esc(o.id)}">${on?'Wearing it':have?'Wear it':`Buy, ${o.price}`}</button></div></div>`}).join('')}</div>`},
-  /* dress-up: mix pieces that world3d.js offers in WARDROBE; the look is saved in S.set.look and worn as outfit 'custom' */
-  dress(){if(typeof WARDROBE==='undefined'||api.S.set.studio3d===false)return '';const W=WARDROBE,L=this.look(),N={top:'Top',topLen:'Top length',sleeve:'Sleeves',bottom:'Bottom',bottomLen:'Bottom length',legs:'Legs',shoes:'Shoes',extra:'Extra'},C={c1:'Top color',c2:'Bottom color',c3:'Shoes and extras'};let t='';try{t=typeof LOOK_THUMB==='function'?LOOK_THUMB(L):''}catch(e){}
-    return `<h2 class="m-pl" style="margin:14px 0 8px">Mix your own</h2><div class="m-box" style="display:grid;grid-template-columns:${t?'minmax(0,150px) ':''}minmax(0,1fr);gap:14px;align-items:start">${t?`<div style="text-align:center"><img src="${t}" alt="Marlowe in this look" style="width:100%;max-width:150px;height:auto"><div class="m-row" style="justify-content:center;margin-top:6px"><button class="btn" data-a="mix:random">Surprise me</button></div></div>`:''}<div style="display:grid;gap:8px">${Object.keys(N).filter(k=>(W[k]||[]).length).map(k=>`<div class="m-opt"><span>${N[k]}</span><span class="m-row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-a="mix:${k}:-1" aria-label="Previous ${N[k].toLowerCase()}">&lt;</button><b style="min-width:118px;text-align:center">${esc((W[k].find(o=>o.id===L[k])||W[k][0]).name)}</b><button class="btn" data-a="mix:${k}:1" aria-label="Next ${N[k].toLowerCase()}">&gt;</button></span></div>`).join('')}
-      ${(W.colours||[]).length?Object.keys(C).map(k=>`<div class="m-opt"><span>${C[k]}</span><span class="m-row" style="gap:4px">${W.colours.map(c=>`<button class="m-sw" data-a="mix:${k}:${esc(c.id)}" aria-label="${C[k]}: ${esc(c.name)}" title="${esc(c.name)}" aria-pressed="${L[k]===c.id}" style="width:28px;height:28px;padding:0;cursor:pointer;border-image:none;clip-path:none;box-shadow:none;border-radius:6px;border:3px solid ${L[k]===c.id?'#fff4e0':'#120c26'};background:${esc(c.hex)}"></button>`).join('')}</span></div>`).join(''):''}
-      <div class="m-row"><button class="btn ${api.S.set.outfit==='custom'?'':'hot'}" data-a="mix:wear">${api.S.set.outfit==='custom'?'Wearing this':'Wear this'}</button><button class="btn" data-a="mix:show">Show her</button></div></div></div>`},
-  look(){const W=WARDROBE,L={...(api.S.set.look||{})};for(const k of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if(W[k]&&W[k].length&&!W[k].some(o=>o.id===L[k]))L[k]=W[k][0].id;const c=W.colours||[];['c1','c2','c3'].forEach((k,i)=>{if(c.length&&!c.some(o=>o.id===L[k]))L[k]=c[i*3%c.length].id});return typeof lookFits==='function'?lookFits(L):L},
-  mix(k,v){const W=WARDROBE,S=api.S;let L=this.look();const rnd=a=>a[Math.floor(Math.random()*a.length)].id;
-    if(k==='show'){S.set.look=L;S.set.outfit='custom';api.save();return api.go('hang')}
-    if(k==='wear'){S.set.outfit='custom';api.say('Oh, nice. I would have found this eventually, at the bottom of a crate.','happy')}
-    else if(k==='random'){for(const x of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if((W[x]||[]).length)L[x]=rnd(W[x]);for(const x of ['c1','c2','c3'])if((W.colours||[]).length)L[x]=rnd(W.colours);S.set.outfit='custom'}
+const shop={draft:null,pick:'',
+  enter(){api.showKeys(false);this.pick=CLOSET.on(api.S);this.draft=null;this.render()},
+  tabs(){const T=[['fits','Outfits'],...(typeof WARDROBE!=='undefined'&&api.S.set.studio3d!==false?[['mix','Mix and match']]:[]),['room','Studio decor']];if(!T.some(t=>t[0]===CLOSET.tab))CLOSET.tab='fits';
+    return `<div class="m-row m-tabs">${T.map(([k,n])=>`<button class="btn ${CLOSET.tab===k?'hot':''}" data-a="tab:${k}" aria-pressed="${CLOSET.tab===k}">${n}</button>`).join('')}<span class="m-sp"></span>${typeof LIFE!=='undefined'&&api.S.set.studio3d!==false?'<button class="btn" data-a="visit">See her in her room</button>':''}</div>`},
+  render(){const t=this.tabs();draw(t+(CLOSET.tab==='room'?this.decor():`<div class="m-closet">${CLOSET.tab==='mix'?this.mixer():this.fits()}</div>`))},
+  /* left side: her in whatever you are trying on, with one main button */
+  mirror(o,btn){const u=CLOSET.thumb(o,true);return `<aside class="m-mirror">${u?`<img src="${u}" alt="Marlowe in ${esc(o.name)}">`:''}<h2>${esc(o.name)}</h2><p class="m-sub">${esc(o.blurb||'')}</p>${btn}</aside>`},
+  fits(){const S=api.S,L=CLOSET.list(S),now=CLOSET.on(S),o=L.find(x=>x.id===this.pick)||L.find(x=>x.id===now)||L[0],c=S.coins||0,on=o.id===now,sh=o.own?0:Math.max(0,o.price-c);this.pick=o.id;
+    const b=`<button class="btn ${on||sh?'':'hot'}" data-a="wear" ${on||sh?'disabled':''}>${on?'Wearing it now':o.own?'Wear this':sh?`${sh} more coin${sh===1?'':'s'} to go`:`Buy and wear, ${o.price} coins`}</button>${o.look?`<button class="btn" data-a="edit">Change this mix</button>${/^mix:/.test(o.id)?'<button class="btn" data-a="drop">Delete this mix</button>':'<button class="btn" data-a="keep">Save this mix</button>'}`:''}`;
+    return this.mirror(o,b)+`<div class="m-fits">${L.map(x=>{const u=CLOSET.thumb(x);return `<button class="m-fit ${x.id===o.id?'sel':''} ${x.own?'':'lock'}" data-a="try:${esc(x.id)}" aria-pressed="${x.id===o.id}" ${x.id===o.id?'data-focus':''}>${u?`<img src="${u}" alt="">`:''}<b>${esc(x.name)}</b><small>${x.id===now?'Wearing':x.own?'Yours':x.price+' coins'}</small></button>`}).join('')}</div>`},
+  look(){const W=WARDROBE,L={...(this.draft||api.S.set.look||{})};for(const k of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if(W[k]&&W[k].length&&!W[k].some(o=>o.id===L[k]))L[k]=W[k][0].id;const c=W.colours||[];['c1','c2','c3'].forEach((k,i)=>{if(c.length&&!c.some(o=>o.id===L[k]))L[k]=c[i*3%c.length].id});return typeof lookFits==='function'?lookFits(L):L},
+  mixer(){const W=WARDROBE,S=api.S,L=this.draft=this.look(),on=S.set.outfit==='custom'&&CLOSET.same(L,S.set.look),kept=(S.set.looks||[]).some(l=>CLOSET.same(l,L)),
+      N={top:'Top',topLen:'Top length',sleeve:'Sleeves',bottom:'Bottom',bottomLen:'Bottom length',legs:'Legs',shoes:'Shoes',extra:'Extra'},C={c1:'Top color',c2:'Bottom color',c3:'Shoes and extras'};
+    return this.mirror({name:CLOSET.nameOf(L),look:L,blurb:'Every piece is free. Nothing changes on her until you press Wear this.'},`<button class="btn ${on?'':'hot'}" data-a="mix:wear" ${on?'disabled':''}>${on?'Wearing it now':'Wear this'}</button><button class="btn" data-a="mix:keep" ${kept?'disabled':''}>${kept?'Saved in Outfits':'Save to Outfits'}</button><button class="btn" data-a="mix:random">Surprise me</button>`)+
+      `<div class="m-box m-mixer">${Object.keys(N).filter(k=>(W[k]||[]).length).map(k=>`<div class="m-opt"><span>${N[k]}</span><span class="m-row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-a="mix:${k}:-1" aria-label="Previous ${N[k].toLowerCase()}">&lt;</button><b style="min-width:150px;text-align:center">${esc((W[k].find(o=>o.id===L[k])||W[k][0]).name)}</b><button class="btn" data-a="mix:${k}:1" aria-label="Next ${N[k].toLowerCase()}">&gt;</button></span></div>`).join('')}
+      ${(W.colours||[]).length?Object.keys(C).map(k=>`<div class="m-opt"><span>${C[k]}</span><span class="m-row" style="gap:4px">${W.colours.map(c=>`<button class="m-sw" data-a="mix:${k}:${esc(c.id)}" aria-label="${C[k]}: ${esc(c.name)}" title="${esc(c.name)}" aria-pressed="${L[k]===c.id}" style="width:28px;height:28px;padding:0;cursor:pointer;border-image:none;clip-path:none;box-shadow:none;border-radius:6px;border:3px solid ${L[k]===c.id?'#fff4e0':'#120c26'};background:${esc(c.hex)}"></button>`).join('')}</span></div>`).join(''):''}</div>`},
+  mix(k,v){const W=WARDROBE,S=api.S,rnd=a=>a[Math.floor(Math.random()*a.length)].id;let L=this.look();
+    if(k==='wear'){S.set.look={...L};S.set.outfit='custom';api.save();api.say('Oh, nice. I would have found this eventually, at the bottom of a crate.','happy')}
+    else if(k==='keep'){const r=CLOSET.keep(S,L);if(r==='full'){ui('wrong');return api.say('Eight mixes is all the rail can hold. Delete one in Outfits first.','oops')}api.save();api.say('Hung up. It is in Outfits now, with the rest.','happy')}
+    else if(k==='random'){for(const x of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if((W[x]||[]).length)L[x]=rnd(W[x]);for(const x of ['c1','c2','c3'])if((W.colours||[]).length)L[x]=rnd(W.colours)}
     else if(/^c\d$/.test(k))L[k]=v;
     else{const a=W[k],n=a.length;let i=a.findIndex(o=>o.id===L[k]);/* skip choices this look cannot wear */
       for(let t=0;t<n;t++){i=(i+ +v+n)%n;const M={...L,[k]:a[i].id},F=typeof lookFits==='function'?lookFits(M):M;if(F[k]===a[i].id){L=F;break}}}
-    if(typeof lookFits==='function')L=lookFits(L);S.set.look=L;ui('ok');api.save();const y=api.panel.scrollTop,e0=$('.m-root'),y2=e0?e0.scrollTop:0;this.render();api.panel.scrollTop=y;if($('.m-root'))$('.m-root').scrollTop=y2;const b=$$('[data-a]').find(e=>e.dataset.a==='mix:'+k+(v!=null?':'+v:''));if(b)b.focus({preventScroll:true})},
-  fit(id){const S=api.S,o=OUTFITS.find(x=>x.id===id);if(!o)return;const k='fit-'+id;
-    if(o.price&&!S.owned.includes(k)){if((S.coins||0)<o.price){ui('wrong');const n=o.price-(S.coins||0);api.say(`${n} more coin${n===1?'':'s'} for that one. A clean lesson pays best.`,'oops');return}S.coins-=o.price;S.owned.push(k);api.coin(0)}
-    S.set.outfit=id;ui('ok');api.save();api.say(`${o.name}. Good. I can still reach the faders in it.`,'happy');this.render();const b=$$('[data-a]').find(e=>e.dataset.a==='fit:'+id);if(b)b.focus()},
-  act(a,id){if(a==='fit')return this.fit(id);if(a==='mix'){const [k,...v]=id.split(':');return this.mix(k,v.length?v.join(':'):null)}const S=api.S,g=GOODS.find(x=>x[0]===id);if(!g)return;
+    this.draft=typeof lookFits==='function'?lookFits(L):L;ui('ok');this.render()},
+  decor(){const S=api.S,own=S.owned||(S.owned=[]),on=S.on||(S.on=[]),c=S.coins||0;
+    return `<div class="m-row"><p class="m-sub">Things for the classroom studio, where you take lessons.</p><span class="m-sp"></span><span>${own.filter(i=>GOODS.some(g=>g[0]===i)).length} of ${GOODS.length} collected</span></div><div class="m-shop">${GOODS.map(([id,n,p,t],i)=>{const o=own.includes(id),u=on.includes(id);
+      return `<div class="m-box m-item ${u?'up':''}"><span class="m-ic">${pic(id)}</span><div style="min-width:0"><h3>${n}</h3><p class="m-sub">${t}</p><button class="btn ${o?u?'':'hot':c>=p?'hot':''}" data-a="${o?'tog':'buy'}:${id}" ${i?'':'data-focus'}>${o?u?'Put away':'Put up':`Buy, ${p}`}</button></div></div>`}).join('')}</div>`},
+  act(a,id){const S=api.S;
+    if(a==='tab'){CLOSET.tab=id;ui('ok');this.render();const m=$('.m-in');if(m)m.parentNode.scrollTop=0;return}
+    if(a==='visit')return api.go('room');
+    if(a==='mix'){const [k,...v]=id.split(':');return this.mix(k,v.length?v.join(':'):null)}
+    if(a==='try'){this.pick=id;ui('ok');return this.render()}
+    if(a==='edit'){const o=CLOSET.list(S).find(o=>o.id===this.pick);this.draft={...o.look};CLOSET.tab='mix';ui('ok');return this.render()}
+    if(a==='drop'){CLOSET.drop(S,+this.pick.split(':')[1]);this.pick='';api.save();ui('back');return this.render()}
+    if(a==='keep'){if(CLOSET.keep(S,S.set.look)==='full'){ui('wrong');return api.say('Eight mixes is all the rail can hold. Delete one first.','oops')}this.pick=CLOSET.on(S);api.save();ui('ok');return this.render()}
+    if(a==='wear'){const r=CLOSET.wear(S,this.pick);if(!r.ok){ui('wrong');return}ui('ok');if(r.bought)api.coin(0);api.save();api.say(r.bought?`${r.o.name}. For me? I am never taking it off. Until laundry.`:`${r.o.name}. Good. I can still reach the faders in it.`,'happy');return this.render()}
+    const g=GOODS.find(x=>x[0]===id);if(!g)return;
     if(a==='buy'){if((S.coins||0)<g[2]){ui('wrong');const n=g[2]-(S.coins||0);api.say(`You need ${n} more coin${n===1?'':'s'} for the ${g[1].toLowerCase()}. A round of Note blitz pays a few.`,'oops');return}
       if(S.owned.includes(id))return;S.coins-=g[2];S.owned.push(id);S.on.push(id);api.say(`The ${g[1].toLowerCase()} is up in the classroom.`,'happy');api.coin(0)}
     else{const i=S.on.indexOf(id);i<0?S.on.push(id):S.on.splice(i,1);ui(i<0?'ok':'back')}
@@ -368,5 +383,5 @@ const settings={
     else if(a==='wipe'){this.ask=false;if(api.reset)return api.reset();Object.assign(api.S,{coins:0,stars:{},best:{},owned:[],on:[],hist:[],trouble:{},days:[]});api.coin(0);api.save();ui('back');api.say('All cleared. A fresh page.','happy');return this.render('ask')}
     ui('ok');api.save();this.render()}};
 
-return{lab:mode('Chord Lab',lab),blitz:mode('Note Blitz',blitz),ear:mode('Ear Test',ear),free:mode('Free Play',free),juke:mode('Jukebox',juke),report:mode('Report Card',report),shop:mode('Sticker Shop',shop),settings:mode('Settings',settings)};
+return{lab:mode('Chord Lab',lab),blitz:mode('Note Blitz',blitz),ear:mode('Ear Test',ear),free:mode('Free Play',free),juke:mode('Jukebox',juke),report:mode('Report Card',report),shop:mode('Wardrobe and Shop',shop),settings:mode('Settings',settings)};
 })();

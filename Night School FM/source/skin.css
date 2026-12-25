@@ -67,6 +67,7 @@ h2{font-size:26px}h3{font-size:20px}
 #game[data-view=home] #back,#game[data-view=home] #coins{display:none}
 #coins{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 9px 0 7px;border-image-source:var(--plate-dark);font:700 18px/1 var(--pixel);color:var(--gold);font-variant-numeric:tabular-nums}
 #coins::before,.coin::before{content:"";flex:none;width:16px;height:16px;background:var(--gold);clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);box-shadow:inset 4px 4px 0 #fff0a8,inset -4px -4px 0 #b9771c}
+#coins{background-color:transparent;cursor:pointer}#coins:disabled{cursor:default;opacity:1}#coins:not(:disabled):hover{filter:brightness(1.25)}
 #coins.pop{animation:pop .35s both}
 #mic{flex:none;display:inline-flex;align-items:center;gap:8px}
 #mic i,#signal i{--level:0;display:block;width:60px;height:16px;border:2px solid var(--ink);background:

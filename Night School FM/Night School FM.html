@@ -74,6 +74,7 @@ h2{font-size:26px}h3{font-size:20px}
 #game[data-view=home] #back,#game[data-view=home] #coins{display:none}
 #coins{flex:none;display:inline-flex;align-items:center;gap:7px;height:40px;padding:0 9px 0 7px;border-image-source:var(--plate-dark);font:700 18px/1 var(--pixel);color:var(--gold);font-variant-numeric:tabular-nums}
 #coins::before,.coin::before{content:"";flex:none;width:16px;height:16px;background:var(--gold);clip-path:polygon(25% 0,75% 0,100% 25%,100% 75%,75% 100%,25% 100%,0 75%,0 25%);box-shadow:inset 4px 4px 0 #fff0a8,inset -4px -4px 0 #b9771c}
+#coins{background-color:transparent;cursor:pointer}#coins:disabled{cursor:default;opacity:1}#coins:not(:disabled):hover{filter:brightness(1.25)}
 #coins.pop{animation:pop .35s both}
 #mic{flex:none;display:inline-flex;align-items:center;gap:8px}
 #mic i,#signal i{--level:0;display:block;width:60px;height:16px;border:2px solid var(--ink);background:
@@ -320,7 +321,7 @@ input[type=checkbox]:checked::before{content:"";width:13px;height:7px;border:sol
 </style>
 </head><body>
 <main id="game" data-view="home" data-keys="off">
-<header id="bar"><button id="back" aria-label="Back to menu">Menu</button><h1 id="title">Night School FM</h1><span id="coins">0</span><button id="mic"><i></i><b>Mic off</b></button></header>
+<header id="bar"><button id="back" aria-label="Back to menu">Menu</button><h1 id="title">Night School FM</h1><button id="coins" title="Wardrobe and shop" aria-label="Coins. Open the wardrobe and shop">0</button><button id="mic"><i></i><b>Mic off</b></button></header>
 <section id="stage"><canvas id="scene" aria-hidden="true"></canvas><canvas id="board" aria-hidden="true"></canvas><canvas id="hwy" aria-hidden="true"></canvas>
 <canvas id="strip" aria-hidden="true"></canvas>
 <div id="hud"><div id="face"><canvas width="96" height="96"></canvas></div><p id="quip" aria-live="polite"></p><div id="chord"></div><div id="score">0</div><div id="combo"></div><div id="signal"><i></i></div></div>
@@ -880,7 +881,7 @@ const MODELINES={
   juke:'Sit and listen. Knowing how it should sound is half of knowing when it does not.',
   report:'What actually happened, not how it felt. We look for the pattern in the mistakes.',
   office:'Door is open. Ask me about a bar, a chord, or why your mix is muddy.',
-  shop:'A few bits for the studio. None of it will play the piano for you.',
+  shop:'Have a rummage. Trying things on is free. Pockets are extra.',
   settings:'Check the microphone first. If I cannot hear you, I cannot help you.'
 };
 
@@ -1026,11 +1027,11 @@ function castLine(R, p, w0, w1) { for (const [a, b] of [['tealSh','tealDk'],['te
 const OUTFITS = [
   {id:'track', name:'Track jacket', price:0, blurb:'Teal zip-up, two stripes, backstage pass. The classic.'},
   {id:'base', name:'Gym kit', price:0, blurb:'Sleeveless top, bike shorts, trainers. For carrying speakers up nine floors.'},
-  {id:'recital', name:'Recital velvet', price:0, blurb:'Emerald blazer, black dress, best behaviour.'},
-  {id:'raver', name:'Rave puffer', price:20, blurb:'UV orange puffer, cargos and a bucket hat. Bring water.'},
-  {id:'winter', name:'Winter knit', price:0, blurb:'Snowflake jumper, big scarf, sensible boots.'},
-  {id:'denim', name:'Denim and pins', price:15, blurb:'Pin badges, stripy top, jeans with room to dance.'},
-  {id:'conductor', name:'Tailcoat', price:30, blurb:'Waistcoat, bow tie and tails. The baton finally makes sense.'}
+  {id:'recital', name:'Recital velvet', price:0, blurb:'Emerald blazer, black dress, best behaviour.', blurb3:'Burgundy jacket, long skirt, best behaviour.'},
+  {id:'raver', name:'Rave puffer', price:20, blurb:'UV orange puffer, cargos and a bucket hat. Bring water.', name3:'Rave jacket', blurb3:'Dark jacket, green trim, very pink trousers. Bring water.'},
+  {id:'winter', name:'Winter knit', price:0, blurb:'Snowflake jumper, big scarf, sensible boots.', name3:'Winter layers', blurb3:'Rust jacket, big scarf, blue trousers.'},
+  {id:'denim', name:'Denim and pins', price:15, blurb:'Pin badges, stripy top, jeans with room to dance.', name3:'Double denim', blurb3:'Denim on denim, gold stripes, room to dance.'},
+  {id:'conductor', name:'Tailcoat', price:30, blurb:'Waistcoat, bow tie and tails. The baton finally makes sense.', blurb3:'Midnight jacket, pale collar and tails. The baton finally makes sense.'}
 ];
 const swap = (j, t, top) => { const m = new Uint8Array(256); for (let i = 0; i < 256; i++) m[i] = i; const set = (a, b) => ['Hi','','Sh','Dk'].forEach(s => { m[I[a + s]] = I[b + s]; }); if (j) set('teal', j); if (t) set('trou', t); if (top) { m[I.jktSh] = I[top[0]]; m[I.jkt] = I[top[1]]; } return m; };
 const FIT = {   // leg = thigh, knee, ankle widths; puff = extra sleeve width
@@ -2070,13 +2071,13 @@ function inkPass() {
 }
 /* her in a look (or a preset id), on a plain ground; made on demand, kept */
 const TH = new Map(); let thc = null;
-function lookThumb(look) {
-  const preset = typeof look === 'string' && OUTFITS[look], L = preset ? null : lookFits(look), key = preset ? look : Object.values(L).join(); if (TH.has(key)) return TH.get(key); ensure();
+function lookThumb(look, big) {
+  const preset = typeof look === 'string' && OUTFITS[look], L = preset ? null : lookFits(look), key = (preset ? look : Object.values(L).join())+(big ? '@big' : ''), OK = big ? 4 : 1; if (TH.has(key)) return TH.get(key); ensure();
   const keep = Object.assign({}, ST), sp = Object.assign({}, SP), W = 96, H = 144, ow = rw, oh = rh; for (const k in SP) delete SP[k]; let url = '';
   try { size(W*4, H*4); curT = null; const cam = camLook(W, H, [34,104,430], [1,99,0], .50, W/2, H/2, 0), bg = hx('plumHi'); gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.viewport(0, 0, rw, rh); gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.clearDepth(1); gl.clearColor(bg[0], bg[1], bg[2], 0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT); for (let i = 0; i < 6; i++) gl.enableVertexAttribArray(i); gl.activeTexture(gl.TEXTURE0);
     gl.useProgram(P0.p); gl.uniformMatrix4fv(P0.VP, false, new Float32Array(cam.VP)); gl.uniform3fv(P0.eye, cam.eye); gl.uniform3fv(P0.L, norm([-.3,.5,.81])); gl.uniform3fv(P0.cr, cam.x); for (const n of ['l0','l1']) gl.uniform3f(P0[n], 0, 9999, 0); for (const n of ['c0','c1','fc']) gl.uniform3f(P0[n], 0, 0, 0); gl.uniform1f(P0.fog0, 9999); gl.uniform1f(P0.nt, 0); gl.uniform1i(P0.tx, 0);
     ST.t = -1e9; marlowe(RY(.12), {t:7000, outfit:preset ? look : 'custom', look:L, reduce:true}, {t:7000, mood:'neutral', view:'talk', beat:null, lv:0, blink:false, mouth:0, face:faces[2] || (faces[2] = new Face(2)), k:1}); inkPass();
-    if (!thc) { thc = document.createElement('canvas'); thc.width = W; thc.height = H; } const x = thc.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glc, 0, 0, W, H); url = thc.toDataURL();
+    if (!thc) { thc = document.createElement('canvas'); } thc.width = W*OK; thc.height = H*OK; const x = thc.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(glc, 0, 0, W*OK, H*OK); url = thc.toDataURL();
   } finally { for (const k in ST) delete ST[k]; Object.assign(ST, keep); for (const k in SP) delete SP[k]; Object.assign(SP, sp); if (ow) size(ow, oh); }
   if (TH.size > 80) TH.delete(TH.keys().next().value); TH.set(key, url); return url; }
 function scene3(ctx, W, H, S0) {
@@ -2132,7 +2133,7 @@ let want = true; // s.three === false asks for the 2D scene
 G.drawScene = function (ctx, W, H, s) { want = !(s && s.three === false); if (!dead && want) try { if (scene3(ctx, W, H, s) !== false) return; } catch (e) { dead = true; api.error = String(e && e.message || e); if (G.console) console.warn('world3d: back to 2D,', api.error); } if (ctx.canvas.height <= H) return D2.scene(ctx, W, H, s); if (!flat || flat.width !== W) { flat = document.createElement('canvas'); flat.width = W; flat.height = H; } D2.scene(flat.getContext('2d'), W, H, s); blit(ctx, flat, false); };
 G.BOARD = function (W, H) { return D2.board(W, H); };
 /* 2D fallback: only the portrait box is known there */
-G.WARDROBE = WARDROBE; G.lookFits = lookFits; G.LOOK_THUMB = function (look) { if (!dead) try { return lookThumb(look); } catch (e) { api.error = String(e && e.message || e); } return D2.fit ? D2.fit('track') : ''; };
+G.WARDROBE = WARDROBE; G.lookFits = lookFits; G.LOOK_THUMB = function (look, big) { if (!dead) try { return lookThumb(look, big); } catch (e) { api.error = String(e && e.message || e); } return D2.fit ? D2.fit('track') : ''; };
 G.HITS = function (W, H) { if (!dead && want) try { return hits(W, H || 240); } catch (e) { dead = true; api.error = String(e && e.message || e); }
   const f = D2.face(W, H || 240), o = {}; for (const n of ['hair','headphones','face','hand','badge','body','speaker','mic','turntable','cat','lava','plant','disco','poster','keyboard','monitor']) o[n] = null; o.hair = [f.x, f.y, f.s, f.s]; o.face = [round(f.x+f.s*.28), round(f.y+f.s*.42), round(f.s*.44), round(f.s*.36)]; return o; };
 G.FACE = function (W, H) { if (dead || !want) return D2.face(W, H); const L = setup(W|0), q = EZ/(EZ-L.mz), s = round(90*L.k*q), cx = W/2 + L.ex + (L.mx-L.ex)*q, cy = L.fy - (L.ey + (L.my+(HC+4)*L.k-L.ey)*q); return {x:max(0, round(cx-s/2)), y:max(0, round(cy-s/2)), s}; };
@@ -3414,6 +3415,31 @@ ${n ? `<button type="button" class="go" data-first><span class="ic">${icon('less
   };
 })();
 
+</script><script>/* closet.js */
+/* ---------- Closet: every outfit in one place. The shop, her room and Hang out all use this. Load before modes.js ----------
+   Ready-made outfits come from OUTFITS (art.js). A saved mix lives in S.set.looks, the one being worn in S.set.look.
+   Ids: 'track', 'base'... for ready-made, 'mix:0'... for saved mixes, 'custom' for a worn mix that is not saved. */
+const CLOSET=(()=>{
+const same=(a,b)=>{const f=typeof lookFits==='function'?lookFits:x=>x;return JSON.stringify(f(a||{}))===JSON.stringify(f(b||{}))};
+const looks=S=>Array.isArray(S.set.looks)?S.set.looks:(S.set.looks=[]);
+const in3d=()=>typeof LOOK_THUMB==='function'&&typeof WORLD3D!=='undefined'&&WORLD3D.active;
+/* "Hoodie and cargos" */
+function nameOf(l){const n=k=>((WARDROBE[k]||[]).find(o=>o.id===l[k])||{name:''}).name;return typeof WARDROBE==='undefined'?'Your mix':n('top')+' and '+n('bottom').toLowerCase()}
+const owned=(S,o)=>!o.price||(S.owned||[]).includes('fit-'+o.id);
+function list(S){const a=OUTFITS.map(o=>({id:o.id,name:in3d()&&o.name3||o.name,blurb:in3d()&&o.blurb3||o.blurb||'',price:o.price||0,own:owned(S,o)}));
+  if(typeof WARDROBE!=='undefined'&&S.set.studio3d!==false){looks(S).forEach((l,i)=>a.push({id:'mix:'+i,name:nameOf(l),blurb:'One of your mixes.',price:0,own:true,look:l}));
+    if(S.set.outfit==='custom'&&S.set.look&&!looks(S).some(l=>same(l,S.set.look)))a.push({id:'custom',name:nameOf(S.set.look),blurb:'Your latest mix. It is not saved yet.',price:0,own:true,look:S.set.look})}
+  return a}
+function on(S){if(S.set.outfit!=='custom')return S.set.outfit||'track';const i=looks(S).findIndex(l=>same(l,S.set.look));return i<0?'custom':'mix:'+i}
+function thumb(o,big){try{return in3d()?LOOK_THUMB(o.look||o.id,big):OUTFIT_THUMB(o.id)}catch(e){return ''}}
+/* put it on, buying it first if need be. Returns {ok, bought, short} */
+function wear(S,id){const o=list(S).find(o=>o.id===id);if(!o)return{ok:false,short:0};
+  if(!o.own){if((S.coins||0)<o.price)return{ok:false,short:o.price-(S.coins||0),o};S.coins-=o.price;(S.owned||(S.owned=[])).push('fit-'+o.id)}
+  if(o.look){S.set.look={...o.look};S.set.outfit='custom'}else S.set.outfit=o.id;return{ok:true,bought:!o.own,o}}
+function keep(S,l){const a=looks(S);if(a.some(x=>same(x,l)))return 'have';if(a.length>=8)return 'full';a.push({...l});return 'ok'}
+function drop(S,i){looks(S).splice(i,1)}
+return{list,on,thumb,wear,keep,drop,nameOf,same,tab:'fits'}})();
+
 </script><script>/* modes.js */
 /* ---------- Side modes: chord lab, note blitz, ear test, free play, jukebox, report card, sticker shop, settings ---------- */
 const MODES=(()=>{
@@ -3503,6 +3529,11 @@ button.m-slot{--c:#3b82e0;--hi:#8fc0ff;--lo:#1f529c}.m-root button.m-slot:hover:
 .m-heat .k{position:absolute;top:0;height:60%;background:#2d2458;border:1px solid #120c26}
 .m-ic{flex:none}.m-ic img,.m-ic svg{display:block;width:100%;height:100%;image-rendering:pixelated}
 .m-sw::before,.m-sw::after{display:none!important}
+.m-tabs{position:sticky;top:-10px;z-index:3;padding:8px 0;background:#1c1636}.m-closet{display:grid;grid-template-columns:270px minmax(0,1fr);gap:16px;align-items:start}
+.m-mirror{position:sticky;top:52px;display:grid;gap:7px;text-align:center;justify-items:stretch}.m-mirror img{width:100%;height:min(400px,46cqh);object-fit:contain;background:#4b3a72;border:4px solid #120c26;border-radius:10px;box-sizing:border-box}
+.m-fits{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.m-root button.m-fit{--e:#6a58a8;--c:#2d2458;display:grid;justify-items:center;gap:3px;padding:10px 8px 12px;color:#fff4e0;font:600 15px/1.15 Fredoka,ui-rounded,system-ui,sans-serif;cursor:pointer;align-content:start}
+.m-root button.m-fit img{width:96px;height:144px;object-fit:contain}.m-root button.m-fit b{color:#fff4e0}.m-root button.m-fit small{font-size:14px;color:#c9bcf0}.m-root button.m-fit.lock small{color:#ffcc3d}.m-root button.m-fit.lock img{filter:saturate(.45) brightness(.8)}.m-root button.m-fit:hover{--c:#3b2f70}.m-root button.m-fit.sel{--e:#ffcc3d;--c:#3b2f70}
+.m-mixer{display:grid;gap:8px}@container (max-width:640px){.m-closet{grid-template-columns:170px minmax(0,1fr);gap:10px}}
 .m-shop{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;flex:1;grid-auto-rows:1fr;max-height:480px}
 .m-item{display:flex;gap:10px;align-items:center;padding:9px 10px}.m-item .m-ic{width:78px;height:78px;background:#4a3d84;border:3px solid #120c26;padding:4px}.m-item.up .m-ic{border-color:#ffcc3d;box-shadow:0 0 12px 1px #ffcc3d}.m-item .btn{margin-top:6px}
 .m-set{display:grid;grid-template-columns:1fr 1fr;gap:9px}.m-set>div{display:flex;flex-direction:column;gap:9px;min-width:0}
@@ -3737,33 +3768,43 @@ const report={
 
 /* ---------- sticker shop ---------- */
 const GOODS=[['plant','Desk plant',10,'Thrives on slow waltzes.'],['poster','Tour poster',15,'Paris, 1888.'],['turntable','Turntable',20,'For the garage remix.'],['lava','Lava lamp',30,'Moves at Satie speed.'],['disco','Disco ball',45,'Lights up the classroom.'],['cat','Studio cat',60,'Sits on the warm amp.']];
-const shop={
-  enter(){api.showKeys(false);this.render();},
-  render(){const S=api.S,own=S.owned||(S.owned=[]),on=S.on||(S.on=[]),c=S.coins||0;
-    draw(`<div class="m-row"><span class="m-ic" style="width:32px;height:32px">${pic('coin')}</span><h2>${c} coin${c===1?'':'s'}</h2><span class="m-sp"></span><span>${own.filter(i=>GOODS.some(g=>g[0]===i)).length} of ${GOODS.length} collected</span></div><div class="m-shop">${GOODS.map(([id,n,p,t],i)=>{const o=own.includes(id),u=on.includes(id);
-      return `<div class="m-box m-item ${u?'up':''}"><span class="m-ic">${pic(id)}</span><div style="min-width:0"><h3>${n}</h3><p class="m-sub">${t}</p><button class="btn ${o?u?'':'hot':c>=p?'hot':''}" data-a="${o?'tog':'buy'}:${id}" ${i?'':'data-focus'}>${o?u?'Put away':'Put up':`Buy, ${p}`}</button></div></div>`}).join('')}</div>${this.wardrobe()}${this.dress()}`)},
-  /* outfits come from art.js; the choice lives in S.set.outfit, which art.js reads when it draws her */
-  wardrobe(){if(typeof OUTFITS==='undefined')return '';const S=api.S,now=S.set.outfit||'track',c=S.coins||0;
-    return `<h2 class="m-pl" style="margin:14px 0 8px">Marlowe's wardrobe</h2><div class="m-shop" style="max-height:none">${OUTFITS.map(o=>{const have=!o.price||S.owned.includes('fit-'+o.id),on=now===o.id;let t='';try{t=o.id==='base'&&typeof LOOK_THUMB==='function'&&typeof WORLD3D!=='undefined'&&WORLD3D.active?LOOK_THUMB('base'):OUTFIT_THUMB(o.id)}catch(e){}
-      return `<div class="m-box m-item ${on?'up':''}">${t?`<img src="${t}" alt="" style="width:60px;height:90px;object-fit:contain;image-rendering:pixelated">`:''}<div style="min-width:0"><h3>${esc(o.name)}</h3><p class="m-sub">${esc(o.blurb||'')}</p><button class="btn ${on?'':have||c>=o.price?'hot':''}" data-a="fit:${esc(o.id)}">${on?'Wearing it':have?'Wear it':`Buy, ${o.price}`}</button></div></div>`}).join('')}</div>`},
-  /* dress-up: mix pieces that world3d.js offers in WARDROBE; the look is saved in S.set.look and worn as outfit 'custom' */
-  dress(){if(typeof WARDROBE==='undefined'||api.S.set.studio3d===false)return '';const W=WARDROBE,L=this.look(),N={top:'Top',topLen:'Top length',sleeve:'Sleeves',bottom:'Bottom',bottomLen:'Bottom length',legs:'Legs',shoes:'Shoes',extra:'Extra'},C={c1:'Top color',c2:'Bottom color',c3:'Shoes and extras'};let t='';try{t=typeof LOOK_THUMB==='function'?LOOK_THUMB(L):''}catch(e){}
-    return `<h2 class="m-pl" style="margin:14px 0 8px">Mix your own</h2><div class="m-box" style="display:grid;grid-template-columns:${t?'minmax(0,150px) ':''}minmax(0,1fr);gap:14px;align-items:start">${t?`<div style="text-align:center"><img src="${t}" alt="Marlowe in this look" style="width:100%;max-width:150px;height:auto"><div class="m-row" style="justify-content:center;margin-top:6px"><button class="btn" data-a="mix:random">Surprise me</button></div></div>`:''}<div style="display:grid;gap:8px">${Object.keys(N).filter(k=>(W[k]||[]).length).map(k=>`<div class="m-opt"><span>${N[k]}</span><span class="m-row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-a="mix:${k}:-1" aria-label="Previous ${N[k].toLowerCase()}">&lt;</button><b style="min-width:118px;text-align:center">${esc((W[k].find(o=>o.id===L[k])||W[k][0]).name)}</b><button class="btn" data-a="mix:${k}:1" aria-label="Next ${N[k].toLowerCase()}">&gt;</button></span></div>`).join('')}
-      ${(W.colours||[]).length?Object.keys(C).map(k=>`<div class="m-opt"><span>${C[k]}</span><span class="m-row" style="gap:4px">${W.colours.map(c=>`<button class="m-sw" data-a="mix:${k}:${esc(c.id)}" aria-label="${C[k]}: ${esc(c.name)}" title="${esc(c.name)}" aria-pressed="${L[k]===c.id}" style="width:28px;height:28px;padding:0;cursor:pointer;border-image:none;clip-path:none;box-shadow:none;border-radius:6px;border:3px solid ${L[k]===c.id?'#fff4e0':'#120c26'};background:${esc(c.hex)}"></button>`).join('')}</span></div>`).join(''):''}
-      <div class="m-row"><button class="btn ${api.S.set.outfit==='custom'?'':'hot'}" data-a="mix:wear">${api.S.set.outfit==='custom'?'Wearing this':'Wear this'}</button><button class="btn" data-a="mix:show">Show her</button></div></div></div>`},
-  look(){const W=WARDROBE,L={...(api.S.set.look||{})};for(const k of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if(W[k]&&W[k].length&&!W[k].some(o=>o.id===L[k]))L[k]=W[k][0].id;const c=W.colours||[];['c1','c2','c3'].forEach((k,i)=>{if(c.length&&!c.some(o=>o.id===L[k]))L[k]=c[i*3%c.length].id});return typeof lookFits==='function'?lookFits(L):L},
-  mix(k,v){const W=WARDROBE,S=api.S;let L=this.look();const rnd=a=>a[Math.floor(Math.random()*a.length)].id;
-    if(k==='show'){S.set.look=L;S.set.outfit='custom';api.save();return api.go('hang')}
-    if(k==='wear'){S.set.outfit='custom';api.say('Oh, nice. I would have found this eventually, at the bottom of a crate.','happy')}
-    else if(k==='random'){for(const x of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if((W[x]||[]).length)L[x]=rnd(W[x]);for(const x of ['c1','c2','c3'])if((W.colours||[]).length)L[x]=rnd(W.colours);S.set.outfit='custom'}
+const shop={draft:null,pick:'',
+  enter(){api.showKeys(false);this.pick=CLOSET.on(api.S);this.draft=null;this.render()},
+  tabs(){const T=[['fits','Outfits'],...(typeof WARDROBE!=='undefined'&&api.S.set.studio3d!==false?[['mix','Mix and match']]:[]),['room','Studio decor']];if(!T.some(t=>t[0]===CLOSET.tab))CLOSET.tab='fits';
+    return `<div class="m-row m-tabs">${T.map(([k,n])=>`<button class="btn ${CLOSET.tab===k?'hot':''}" data-a="tab:${k}" aria-pressed="${CLOSET.tab===k}">${n}</button>`).join('')}<span class="m-sp"></span>${typeof LIFE!=='undefined'&&api.S.set.studio3d!==false?'<button class="btn" data-a="visit">See her in her room</button>':''}</div>`},
+  render(){const t=this.tabs();draw(t+(CLOSET.tab==='room'?this.decor():`<div class="m-closet">${CLOSET.tab==='mix'?this.mixer():this.fits()}</div>`))},
+  /* left side: her in whatever you are trying on, with one main button */
+  mirror(o,btn){const u=CLOSET.thumb(o,true);return `<aside class="m-mirror">${u?`<img src="${u}" alt="Marlowe in ${esc(o.name)}">`:''}<h2>${esc(o.name)}</h2><p class="m-sub">${esc(o.blurb||'')}</p>${btn}</aside>`},
+  fits(){const S=api.S,L=CLOSET.list(S),now=CLOSET.on(S),o=L.find(x=>x.id===this.pick)||L.find(x=>x.id===now)||L[0],c=S.coins||0,on=o.id===now,sh=o.own?0:Math.max(0,o.price-c);this.pick=o.id;
+    const b=`<button class="btn ${on||sh?'':'hot'}" data-a="wear" ${on||sh?'disabled':''}>${on?'Wearing it now':o.own?'Wear this':sh?`${sh} more coin${sh===1?'':'s'} to go`:`Buy and wear, ${o.price} coins`}</button>${o.look?`<button class="btn" data-a="edit">Change this mix</button>${/^mix:/.test(o.id)?'<button class="btn" data-a="drop">Delete this mix</button>':'<button class="btn" data-a="keep">Save this mix</button>'}`:''}`;
+    return this.mirror(o,b)+`<div class="m-fits">${L.map(x=>{const u=CLOSET.thumb(x);return `<button class="m-fit ${x.id===o.id?'sel':''} ${x.own?'':'lock'}" data-a="try:${esc(x.id)}" aria-pressed="${x.id===o.id}" ${x.id===o.id?'data-focus':''}>${u?`<img src="${u}" alt="">`:''}<b>${esc(x.name)}</b><small>${x.id===now?'Wearing':x.own?'Yours':x.price+' coins'}</small></button>`}).join('')}</div>`},
+  look(){const W=WARDROBE,L={...(this.draft||api.S.set.look||{})};for(const k of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if(W[k]&&W[k].length&&!W[k].some(o=>o.id===L[k]))L[k]=W[k][0].id;const c=W.colours||[];['c1','c2','c3'].forEach((k,i)=>{if(c.length&&!c.some(o=>o.id===L[k]))L[k]=c[i*3%c.length].id});return typeof lookFits==='function'?lookFits(L):L},
+  mixer(){const W=WARDROBE,S=api.S,L=this.draft=this.look(),on=S.set.outfit==='custom'&&CLOSET.same(L,S.set.look),kept=(S.set.looks||[]).some(l=>CLOSET.same(l,L)),
+      N={top:'Top',topLen:'Top length',sleeve:'Sleeves',bottom:'Bottom',bottomLen:'Bottom length',legs:'Legs',shoes:'Shoes',extra:'Extra'},C={c1:'Top color',c2:'Bottom color',c3:'Shoes and extras'};
+    return this.mirror({name:CLOSET.nameOf(L),look:L,blurb:'Every piece is free. Nothing changes on her until you press Wear this.'},`<button class="btn ${on?'':'hot'}" data-a="mix:wear" ${on?'disabled':''}>${on?'Wearing it now':'Wear this'}</button><button class="btn" data-a="mix:keep" ${kept?'disabled':''}>${kept?'Saved in Outfits':'Save to Outfits'}</button><button class="btn" data-a="mix:random">Surprise me</button>`)+
+      `<div class="m-box m-mixer">${Object.keys(N).filter(k=>(W[k]||[]).length).map(k=>`<div class="m-opt"><span>${N[k]}</span><span class="m-row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-a="mix:${k}:-1" aria-label="Previous ${N[k].toLowerCase()}">&lt;</button><b style="min-width:150px;text-align:center">${esc((W[k].find(o=>o.id===L[k])||W[k][0]).name)}</b><button class="btn" data-a="mix:${k}:1" aria-label="Next ${N[k].toLowerCase()}">&gt;</button></span></div>`).join('')}
+      ${(W.colours||[]).length?Object.keys(C).map(k=>`<div class="m-opt"><span>${C[k]}</span><span class="m-row" style="gap:4px">${W.colours.map(c=>`<button class="m-sw" data-a="mix:${k}:${esc(c.id)}" aria-label="${C[k]}: ${esc(c.name)}" title="${esc(c.name)}" aria-pressed="${L[k]===c.id}" style="width:28px;height:28px;padding:0;cursor:pointer;border-image:none;clip-path:none;box-shadow:none;border-radius:6px;border:3px solid ${L[k]===c.id?'#fff4e0':'#120c26'};background:${esc(c.hex)}"></button>`).join('')}</span></div>`).join(''):''}</div>`},
+  mix(k,v){const W=WARDROBE,S=api.S,rnd=a=>a[Math.floor(Math.random()*a.length)].id;let L=this.look();
+    if(k==='wear'){S.set.look={...L};S.set.outfit='custom';api.save();api.say('Oh, nice. I would have found this eventually, at the bottom of a crate.','happy')}
+    else if(k==='keep'){const r=CLOSET.keep(S,L);if(r==='full'){ui('wrong');return api.say('Eight mixes is all the rail can hold. Delete one in Outfits first.','oops')}api.save();api.say('Hung up. It is in Outfits now, with the rest.','happy')}
+    else if(k==='random'){for(const x of ['top','topLen','sleeve','bottom','bottomLen','legs','shoes','extra'])if((W[x]||[]).length)L[x]=rnd(W[x]);for(const x of ['c1','c2','c3'])if((W.colours||[]).length)L[x]=rnd(W.colours)}
     else if(/^c\d$/.test(k))L[k]=v;
     else{const a=W[k],n=a.length;let i=a.findIndex(o=>o.id===L[k]);/* skip choices this look cannot wear */
       for(let t=0;t<n;t++){i=(i+ +v+n)%n;const M={...L,[k]:a[i].id},F=typeof lookFits==='function'?lookFits(M):M;if(F[k]===a[i].id){L=F;break}}}
-    if(typeof lookFits==='function')L=lookFits(L);S.set.look=L;ui('ok');api.save();const y=api.panel.scrollTop,e0=$('.m-root'),y2=e0?e0.scrollTop:0;this.render();api.panel.scrollTop=y;if($('.m-root'))$('.m-root').scrollTop=y2;const b=$$('[data-a]').find(e=>e.dataset.a==='mix:'+k+(v!=null?':'+v:''));if(b)b.focus({preventScroll:true})},
-  fit(id){const S=api.S,o=OUTFITS.find(x=>x.id===id);if(!o)return;const k='fit-'+id;
-    if(o.price&&!S.owned.includes(k)){if((S.coins||0)<o.price){ui('wrong');const n=o.price-(S.coins||0);api.say(`${n} more coin${n===1?'':'s'} for that one. A clean lesson pays best.`,'oops');return}S.coins-=o.price;S.owned.push(k);api.coin(0)}
-    S.set.outfit=id;ui('ok');api.save();api.say(`${o.name}. Good. I can still reach the faders in it.`,'happy');this.render();const b=$$('[data-a]').find(e=>e.dataset.a==='fit:'+id);if(b)b.focus()},
-  act(a,id){if(a==='fit')return this.fit(id);if(a==='mix'){const [k,...v]=id.split(':');return this.mix(k,v.length?v.join(':'):null)}const S=api.S,g=GOODS.find(x=>x[0]===id);if(!g)return;
+    this.draft=typeof lookFits==='function'?lookFits(L):L;ui('ok');this.render()},
+  decor(){const S=api.S,own=S.owned||(S.owned=[]),on=S.on||(S.on=[]),c=S.coins||0;
+    return `<div class="m-row"><p class="m-sub">Things for the classroom studio, where you take lessons.</p><span class="m-sp"></span><span>${own.filter(i=>GOODS.some(g=>g[0]===i)).length} of ${GOODS.length} collected</span></div><div class="m-shop">${GOODS.map(([id,n,p,t],i)=>{const o=own.includes(id),u=on.includes(id);
+      return `<div class="m-box m-item ${u?'up':''}"><span class="m-ic">${pic(id)}</span><div style="min-width:0"><h3>${n}</h3><p class="m-sub">${t}</p><button class="btn ${o?u?'':'hot':c>=p?'hot':''}" data-a="${o?'tog':'buy'}:${id}" ${i?'':'data-focus'}>${o?u?'Put away':'Put up':`Buy, ${p}`}</button></div></div>`}).join('')}</div>`},
+  act(a,id){const S=api.S;
+    if(a==='tab'){CLOSET.tab=id;ui('ok');this.render();const m=$('.m-in');if(m)m.parentNode.scrollTop=0;return}
+    if(a==='visit')return api.go('room');
+    if(a==='mix'){const [k,...v]=id.split(':');return this.mix(k,v.length?v.join(':'):null)}
+    if(a==='try'){this.pick=id;ui('ok');return this.render()}
+    if(a==='edit'){const o=CLOSET.list(S).find(o=>o.id===this.pick);this.draft={...o.look};CLOSET.tab='mix';ui('ok');return this.render()}
+    if(a==='drop'){CLOSET.drop(S,+this.pick.split(':')[1]);this.pick='';api.save();ui('back');return this.render()}
+    if(a==='keep'){if(CLOSET.keep(S,S.set.look)==='full'){ui('wrong');return api.say('Eight mixes is all the rail can hold. Delete one first.','oops')}this.pick=CLOSET.on(S);api.save();ui('ok');return this.render()}
+    if(a==='wear'){const r=CLOSET.wear(S,this.pick);if(!r.ok){ui('wrong');return}ui('ok');if(r.bought)api.coin(0);api.save();api.say(r.bought?`${r.o.name}. For me? I am never taking it off. Until laundry.`:`${r.o.name}. Good. I can still reach the faders in it.`,'happy');return this.render()}
+    const g=GOODS.find(x=>x[0]===id);if(!g)return;
     if(a==='buy'){if((S.coins||0)<g[2]){ui('wrong');const n=g[2]-(S.coins||0);api.say(`You need ${n} more coin${n===1?'':'s'} for the ${g[1].toLowerCase()}. A round of Note blitz pays a few.`,'oops');return}
       if(S.owned.includes(id))return;S.coins-=g[2];S.owned.push(id);S.on.push(id);api.say(`The ${g[1].toLowerCase()} is up in the classroom.`,'happy');api.coin(0)}
     else{const i=S.on.indexOf(id);i<0?S.on.push(id):S.on.splice(i,1);ui(i<0?'ok':'back')}
@@ -3785,7 +3826,7 @@ const settings={
     else if(a==='wipe'){this.ask=false;if(api.reset)return api.reset();Object.assign(api.S,{coins:0,stars:{},best:{},owned:[],on:[],hist:[],trouble:{},days:[]});api.coin(0);api.save();ui('back');api.say('All cleared. A fresh page.','happy');return this.render('ask')}
     ui('ok');api.save();this.render()}};
 
-return{lab:mode('Chord Lab',lab),blitz:mode('Note Blitz',blitz),ear:mode('Ear Test',ear),free:mode('Free Play',free),juke:mode('Jukebox',juke),report:mode('Report Card',report),shop:mode('Sticker Shop',shop),settings:mode('Settings',settings)};
+return{lab:mode('Chord Lab',lab),blitz:mode('Note Blitz',blitz),ear:mode('Ear Test',ear),free:mode('Free Play',free),juke:mode('Jukebox',juke),report:mode('Report Card',report),shop:mode('Wardrobe and Shop',shop),settings:mode('Settings',settings)};
 })();
 
 </script><script>/* songs.js */
@@ -5510,7 +5551,7 @@ function hit(late){if(!five)return;const d=(performance.now()-five.t0)-five.L;fi
   opts();if(late)return speak('I will just keep it up here. Arm lives here now.',{mood:'wince'});
   if(a<80){warm(2);speak(`Dead on. ${Math.round(a)} milliseconds. ${free?'We should be a double act.':'Play bar one like that.'}`,{act:'laugh',mood:'happy'})}else if(a<230){warm(1);speak(`${Math.round(a)} ms ${d<0?'early':'late'}. Still counts.`,{mood:'happy'})}else speak(`You ${d<0?'rushed':'dragged'} it by ${Math.round(a)} ms. Breathe out first, then go.`,{act:'shrug',mood:'think'})}
 function quiz(){const q=QUIZ[qi++%QUIZ.length],o=q[1].map((t,i)=>[t,i===0]).sort(()=>Math.random()-.5);speak(q[0],{mood:'think'});$('.h-opts').innerHTML=o.map(([t,r])=>`<button class="btn" data-h="ans:${r?1:0}">${esc(t)}</button>`).join('')+'<button class="btn" data-h="tab:do">Enough</button>';quiz.q=q;$('.h-opts .btn').focus()}
-function outfit(){const own=[...OUTFITS.filter(o=>!o.price||api.S.owned.includes('fit-'+o.id)),...(typeof WARDROBE!=='undefined'&&api.S.set.look?[{id:'custom',name:'Your own mix'}]:[])],i=own.findIndex(o=>o.id===(api.S.set.outfit||'track')),o=own[(i+1)%own.length];api.S.set.outfit=o.id;api.save();speak(own.length<2?'This is all I own. The shop has more.':`${o.name}. What do you think? Do not answer that.`,{act:'bow',mood:'proud'})}
+function outfit(){const own=CLOSET.list(api.S).filter(o=>o.own),i=own.findIndex(o=>o.id===CLOSET.on(api.S)),o=own[(i+1)%own.length];CLOSET.wear(api.S,o.id);api.save();speak(own.length<2?'This is all I own. The shop has more.':`${o.name}. What do you think? Do not answer that.`,{act:'bow',mood:'proud'})}
 async function tune(){const s=await api.ensureAudio();if(!on)return;stopLoop();$('.h-say p').textContent='Bars 5 to 8. Listen for how quiet the left hand is.';pose('bop','proud',0);voice.stop();loop=s.play(build(range(5,8),'LR'),{bpm:66,style:'plain',onEnd:()=>{loop=null;if(on){pose(null,null,1);opts();speak('Your turn. The keys are warm.',{mood:'happy'})}}});opts()}
 /* ---------- real conversation: she answers live and can act in the studio ---------- */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,busy=0;
@@ -5700,7 +5741,7 @@ const CSS=`#game[data-view=room] #scene{display:block!important;touch-action:non
 #panel .l-bar{position:absolute;left:0;right:0;bottom:0;padding:10px 12px;display:grid;gap:8px;pointer-events:auto;background:rgba(18,12,38,.86);border-top:4px solid #120c26;cursor:default}
 .l-row{display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:center}.l-row .btn{font-size:16px;min-height:36px;padding:4px 12px 6px}.l-row form{display:flex;gap:7px;flex:1 1 300px}.l-row input{flex:1;min-width:0;min-height:38px;padding:5px 12px;border:3px solid #120c26;border-radius:8px;background:#fff4e0;color:#1d1536;font:600 16px/1.2 Fredoka,ui-rounded,system-ui,sans-serif}
 .l-need{display:inline-flex;align-items:center;gap:6px;color:#fff4e0;font-size:15px}.l-need i{display:block;width:64px;height:12px;border:2px solid #120c26;background:#3b2f70}.l-need i b{display:block;height:100%;background:#4fd96b}
-.l-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px;max-height:178px;overflow:auto}.l-item{display:grid;justify-items:center;gap:2px;padding:6px 4px 7px;cursor:pointer;color:#fff4e0;background:#2d2458;border:3px solid #120c26;border-radius:8px;font:600 14px/1.15 Fredoka,ui-rounded,system-ui,sans-serif}.l-item:hover,.l-item:focus-visible{background:#3b2f70}.l-item img{width:36px;height:36px;image-rendering:pixelated}.l-item small{font-size:14px;color:#ffcc3d}.l-item.new{border-color:#ffcc3d}
+.l-items{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:7px;max-height:178px;overflow:auto}.l-item{display:grid;justify-items:center;gap:2px;padding:6px 4px 7px;cursor:pointer;color:#fff4e0;background:#2d2458;border:3px solid #120c26;border-radius:8px;font:600 14px/1.15 Fredoka,ui-rounded,system-ui,sans-serif}.l-item:hover,.l-item:focus-visible{background:#3b2f70}.l-item img{width:36px;height:36px;image-rendering:pixelated}.l-item small{font-size:14px;color:#ffcc3d}.l-item.new{border-color:#ffcc3d}.l-fits{display:flex;overflow-x:auto;max-height:none;padding-bottom:4px}.l-fits .l-item{flex:0 0 104px}.l-fits .l-item img{width:64px;height:96px;object-fit:contain;image-rendering:auto}
 .h-tip{position:absolute;z-index:5;pointer-events:none;padding:3px 9px 5px;background:#120c26;color:#fff4e0;border-radius:6px;font-size:14px;transform:translate(-50%,-130%)}`;
 /* price in coins; love: how she takes it (3 adores, 2 likes, 1 polite) */
 const SHOP={tea:[0,2,'Tea. Perfect. Leave it there and I will forget it in a really lovely way.'],toast:[0,3,'TOAST. You remembered. Butter to the edges. I could cry.'],crisps:[2,3,'Oh you legend. We are going halves. You get the small half.'],noodles:[4,3,'Noodles at this hour. You understand me completely.'],pizza:[5,3,'A whole slice. Nobody move. This is a private moment.'],juice:[2,2,'Cold. Orange. It tastes like a colour.'],icecream:[4,3,'Ice cream on a roof in the cold. Correct behaviour.'],orange:[2,1,'Healthy. Right. Yes. I will put it with the satsuma.'],soup:[4,2,'Soup. A hug with a spoon.'],cake:[6,3,'Is it someone\'s birthday? Is it mine? Do not tell me.'],
@@ -5724,12 +5765,12 @@ function give(id){const i=L.ITEMS.find(i=>i.id===id);if(!i)return;const s=SHOP[k
   try{L.react=['','meh','like','love'][s[1]];L.give(id)}catch(e){}drawer='';setTimeout(()=>on&&say((wished?'Is that. You actually. ':'')+s[2],s[1]===3?'happy':s[1]===2?'proud':'think'),1500);glad(s[1]+(wished?4:0))}
 function goTo(id){try{L.go(id)}catch(e){return}const w=granted(id);drawer='';life().fun=clamp(life().fun+15);glad(w?5:1);say(PLACE[id]||any(['Ooh. I like it here.','Good call. Great call.']),'happy')}
 function arrive(id){lastSpot=id;if(id===door&&!COMPANY.busy){door='';const n=(L.places||[]).find(p=>p.id!==L.place());if(n)return goTo(n.id)}if(id==='closet'&&pick&&!COMPANY.busy){pick=false;drawer='wear';draw();return say('Go on then. You choose. I trust you more than I trust me.','happy')}let a='';try{const s=L.spots().find(s=>s.id===id);a=s&&s.act||''}catch(e){}const l=DO[a]||DO[id];if(l&&!COMPANY.busy&&performance.now()>hush&&Math.random()<.75)say(any(l),a==='pet'||a==='mix'?'happy':'neutral');life().fun=clamp(life().fun+3)}
-/* the wardrobe: what she owns, plus the way to the shop and the mix-and-match page */
-function closet(){const S=api.S,now=S.set.outfit||'track',own=o=>!o.price||S.owned.includes('fit-'+o.id),list=[...OUTFITS.filter(own).map(o=>[o.id,o.name]),...(S.set.look?[['custom','Your own mix']]:[])],more=OUTFITS.filter(o=>!own(o)).length;return `<div class="l-row">${list.map(([i,n])=>`<button class="btn ${i===now?'':'hot'}" data-l="wear:${esc(i)}" aria-pressed="${i===now}">${esc(n)}${i===now?', on':''}</button>`).join('')}<button class="btn" data-l="dress">Mix and match${more?`, or buy ${more} more`:''}</button><button class="btn" data-l="d:wear">Close</button></div>`}
-function wear(id){const S=api.S;if((S.set.outfit||'track')===id)return say('I am already in it. Look. This is it.','think');S.set.outfit=id;api.save();try{L.gesture('spin')}catch(e){}life().fun=clamp(life().fun+4);say(any(['Ta-da. Give it a second. Ta-da.','Oh, this has a pocket. This changes things.','Yeah. Yeah, this is the one. Until tomorrow.']),'happy');draw()}
+/* the wardrobe drawer: the same closet the shop uses */
+function closet(){const S=api.S,now=CLOSET.on(S);return `<div class="l-items l-fits">${CLOSET.list(S).map(o=>{const u=CLOSET.thumb(o);return `<button class="l-item ${o.id===now?'new':''}" data-l="wear:${esc(o.id)}" aria-pressed="${o.id===now}">${u?`<img src="${u}" alt="">`:''}<span>${esc(o.name)}</span><small>${o.id===now?'Wearing':o.own?'&nbsp;':o.price+' coins'}</small></button>`}).join('')}</div><div class="l-row"><button class="btn" data-l="shop:mix">Mix and match</button><button class="btn" data-l="shop:fits">Open the shop</button><button class="btn hot" data-l="d:wear">Done</button></div>`}
+function wear(id){const S=api.S;if(CLOSET.on(S)===id)return say('I am already in it. Look. This is it.','think');const r=CLOSET.wear(S,id);if(!r.ok)return r.short?say(`That one is ${r.short} more coin${r.short===1?'':'s'}. A clean lesson pays best.`,'think'):undefined;if(r.bought)api.coin(0);api.save();try{L.gesture('spin')}catch(e){}life().fun=clamp(life().fun+4);say(r.bought?'You bought me this? Hold on. Ta-da.':any(['Ta-da. Give it a second. Ta-da.','Oh, this has a pocket. This changes things.','Yeah. Yeah, this is the one. Until tomorrow.']),'happy');draw()}
 function draw(){const b=$('.l-bar');if(!b||!L)return;const fk=document.activeElement&&document.activeElement.dataset&&document.activeElement.dataset.c;const f=document.activeElement,keep=f&&f.id==='l-q',val=$('#l-q')?$('#l-q').value:'',l=life(),bar=(n,v)=>`<span class="l-need">${n}<i><b style="width:${Math.round(v)}%"></b></i></span>`,pl=L.places||[];
-  b.innerHTML=(COMPANY.busy||drawer==='her'?COMPANY.html():drawer==='wear'?closet():drawer==='give'?`<div class="l-items">${L.ITEMS.map(i=>{const s=SHOP[key(i)]||[3];let u='';try{u=ITEM_ICON(i.id)}catch(e){}return `<button class="l-item ${want&&want.id===i.id?'new':''}" data-l="give:${esc(i.id)}">${u?`<img src="${u}" alt="">`:''}<span>${esc(i.name)}</span><small>${s[0]?s[0]+' coins':'free'}${l.seen[i.id]===3?', loves it':''}</small></button>`}).join('')}</div>`:drawer==='go'?`<div class="l-row">${pl.map(p=>`<button class="btn ${p.id===L.place()?'':'hot'}" data-l="go:${esc(p.id)}" ${p.id===L.place()?'disabled':''}>${esc(p.name)}</button>`).join('')}</div>`:drawer==='style'?`<div class="l-row">${['bright','cosy','party'].map(x=>`<button class="btn" aria-pressed="${L.lights===x}" data-l="light:${x}">${x[0].toUpperCase()+x.slice(1)} lights</button>`).join('')}${(L.themes||[]).map((t,i)=>{const need=1+Math.floor(i/2);return `<button class="btn" data-l="theme:${i}" ${need>level()?'disabled':''}>${esc(t.name||'Theme '+(i+1))}${need>level()?', level '+need:''}</button>`}).join('')}<button class="btn" data-l="dress">Dress her up</button></div>`:'')
-   +(COMPANY.busy?'':`<div class="l-row"><button class="btn hot" data-l="d:her" aria-expanded="${drawer==='her'}">Hang with her</button><button class="btn" data-l="d:give" aria-expanded="${drawer==='give'}">Give her something</button>${pl.length>1?`<button class="btn" data-l="d:go" aria-expanded="${drawer==='go'}">Go somewhere</button>`:''}<button class="btn" data-l="d:style" aria-expanded="${drawer==='style'}">Change the room</button><button class="btn" data-l="cam">Next camera</button><button class="btn" data-l="follow" aria-pressed="${!!(L.cam&&L.cam.follow)}">Follow her: ${L.cam&&L.cam.follow?'on':'off'}</button>${bar('Fed',l.food)}${bar('Fun',l.fun)}<span class="l-need">Home level ${level()}</span></div>
+  b.innerHTML=(COMPANY.busy||drawer==='her'?COMPANY.html():drawer==='wear'?closet():drawer==='give'?`<div class="l-items">${L.ITEMS.map(i=>{const s=SHOP[key(i)]||[3];let u='';try{u=ITEM_ICON(i.id)}catch(e){}return `<button class="l-item ${want&&want.id===i.id?'new':''}" data-l="give:${esc(i.id)}">${u?`<img src="${u}" alt="">`:''}<span>${esc(i.name)}</span><small>${s[0]?s[0]+' coins':'free'}${l.seen[i.id]===3?', loves it':''}</small></button>`}).join('')}</div>`:drawer==='go'?`<div class="l-row">${pl.map(p=>`<button class="btn ${p.id===L.place()?'':'hot'}" data-l="go:${esc(p.id)}" ${p.id===L.place()?'disabled':''}>${esc(p.name)}</button>`).join('')}</div>`:drawer==='style'?`<div class="l-row">${['bright','cosy','party'].map(x=>`<button class="btn" aria-pressed="${L.lights===x}" data-l="light:${x}">${x[0].toUpperCase()+x.slice(1)} lights</button>`).join('')}${(L.themes||[]).map((t,i)=>{const need=1+Math.floor(i/2);return `<button class="btn" data-l="theme:${i}" ${need>level()?'disabled':''}>${esc(t.name||'Theme '+(i+1))}${need>level()?', level '+need:''}</button>`}).join('')}</div>`:'')
+   +(COMPANY.busy||drawer==='wear'?'':`<div class="l-row"><button class="btn hot" data-l="d:her" aria-expanded="${drawer==='her'}">Hang with her</button><button class="btn" data-l="d:wear" aria-expanded="${drawer==='wear'}">Wardrobe</button><button class="btn" data-l="d:give" aria-expanded="${drawer==='give'}">Give her something</button>${pl.length>1?`<button class="btn" data-l="d:go" aria-expanded="${drawer==='go'}">Go somewhere</button>`:''}<button class="btn" data-l="d:style" aria-expanded="${drawer==='style'}">Change the room</button><button class="btn" data-l="cam">Next camera</button><button class="btn" data-l="follow" aria-pressed="${!!(L.cam&&L.cam.follow)}">Follow her: ${L.cam&&L.cam.follow?'on':'off'}</button>${bar('Fed',l.food)}${bar('Fun',l.fun)}<span class="l-need">Home level ${level()}</span></div>
    <div class="l-row"><form id="l-f"><input type="text" id="l-q" maxlength="400" autocomplete="off" placeholder="Say something, or ask her to do something..." aria-label="Say something to Marlowe"><button class="btn hot">Say it</button></form></div>`);if(fk){const x=b.querySelector(`[data-c="${fk}"]`);if(x)x.focus()}const cq=$('#c-q');if(cq)cq.focus();if(!$('#l-q'))return;
   $('#l-q').value=val;if(keep)$('#l-q').focus()}
 const strip=t=>t.replace(/^\s*(DO|MOOD):.*$/gm,'').replace(/\n(D|DO|M|MO|MOO|MOOD)?$/,'').replace(/\s+/g,' ').trim();
@@ -5751,8 +5792,8 @@ return{title:"Marlowe's place",line:'',
   /* time away makes her a bit peckish, never miserable */
   const gone=(Date.now()-(l.at||Date.now()))/36e5;l.food=clamp(l.food-Math.min(30,gone*2));l.fun=clamp(l.fun-Math.min(25,gone*1.5));l.at=Date.now();draw();say(any(['Oh, hey. Come in, come in. Shoes on, shoes off, whatever.','You found me. I was just walking about. Big room when you walk about it.']),'happy');
   el=document.getElementById('stage');tip=document.createElement('div');tip.className='h-tip';tip.hidden=true;el.append(tip);
-  listen(api.panel,'click',e=>{const c=e.target.closest('[data-c]');if(c&&!c.disabled){if(api.snd&&c.dataset.c!=='catch')api.snd.ui('ok');return COMPANY.act(c.dataset.c)}const b=e.target.closest('[data-l]');if(!b||b.disabled)return;const [k,v]=b.dataset.l.split(':');if(api.snd)api.snd.ui('ok');
-    if(k==='d')drawer=drawer===v?'':v;if(k==='give')return give(v);if(k==='wear')return wear(v);if(k==='go')return goTo(v);if(k==='cam'&&L.cam)L.cam.next();if(k==='follow'&&L.cam)L.cam.follow=!L.cam.follow;if(k==='light'){L.lights=v;life().lights=v}if(k==='theme'){L.theme=L.themes[v];life().theme=+v;say('Whoa. Whole new room. Same crisps.','happy')}if(k==='dress')return api.go('shop');api.save();draw();const n=api.panel.querySelector(`[data-l="${b.dataset.l}"]`);if(n)n.focus()});
+  listen(api.panel,'click',e=>{const c=e.target.closest('[data-c]');if(c&&!c.disabled){if(api.snd&&c.dataset.c!=='catch')api.snd.ui('ok');return COMPANY.act(c.dataset.c)}const b=e.target.closest('[data-l]');if(!b||b.disabled)return;const [k,...vs]=b.dataset.l.split(':'),v=vs.join(':');if(api.snd)api.snd.ui('ok');
+    if(k==='d')drawer=drawer===v?'':v;if(k==='give')return give(v);if(k==='wear')return wear(v);if(k==='go')return goTo(v);if(k==='cam'&&L.cam)L.cam.next();if(k==='follow'&&L.cam)L.cam.follow=!L.cam.follow;if(k==='light'){L.lights=v;life().lights=v}if(k==='theme'){L.theme=L.themes[v];life().theme=+v;say('Whoa. Whole new room. Same crisps.','happy')}if(k==='shop')return api.go('shop',v);if(k==='d'&&drawer==='wear'&&L.place()==='studio'&&!COMPANY.busy)try{L.walkTo('closet')}catch(e){}api.save();draw();const n=api.panel.querySelector(`[data-l="${b.dataset.l}"]`);if(n)n.focus()});
   listen(api.panel,'submit',e=>{e.preventDefault();if(e.target.id==='c-f')return COMPANY.answered($('#c-q').value);const i=$('#l-q'),q=i.value.trim();i.value='';if(q)chat(q)});
   listen(el,'pointerdown',e=>{if(e.button||e.target.closest('.l-bar'))return;const p=at(e);drag={x:p[0],y:p[1],sx:p[0],sy:p[1],moved:false};el.setPointerCapture&&el.setPointerCapture(e.pointerId)});
   listen(el,'pointermove',e=>{const p=at(e);if(drag){if(!drag.moved&&Math.hypot(p[0]-drag.sx,p[1]-drag.sy)>4){drag.moved=true;el.classList.add('r-drag');tip.hidden=true}if(drag.moved&&L.cam)L.cam.orbit(p[0]-drag.x,p[1]-drag.y);drag.x=p[0];drag.y=p[1];return}
@@ -5814,15 +5855,15 @@ function tools(list){const n=$('tools');n.replaceChildren();for(const b of list)
 let navN=0;
 function setView(v){navN++;run=null;voice.stop();kb.labels=null;if(mode){mode.exit&&mode.exit();mode=null}stopDemo();if(snd)snd.stopAll();wantReq=null;view=v;game.dataset.view=v;$('panel').replaceChildren();$('panel').onkeydown=null;
   kb.targets=[];kb.good=[];kb.bad=[];$('title').textContent=TITLES[v]||(cur&&['talk','play','result'].includes(v)?cur.stage.title:MODES[v]?MODES[v].title:'');
-  $('back').hidden=v==='home';tools([]);const k=['talk','play','lab','blitz','free','juke','ear'].includes(v);game.dataset.keys=k?'on':'off';resize()}
+  $('back').hidden=v==='home';$('back').textContent=v==='shop'?'Back':'Menu';$('coins').disabled=v==='play'||v==='shop';tools([]);const k=['talk','play','lab','blitz','free','juke','ear'].includes(v);game.dataset.keys=k?'on':'off';resize()}
 function showKeys(on){game.dataset.keys=on?'on':'off';resize()}
-function go(v,arg){run=null;show=null;if(v==='home')return home();if(v==='lessons')return lessons();if(v==='office')return office();if(v==='songs')return songs();if(v==='daily')return daily();if(v==='talk')return openStage(arg);
+function go(v,arg){if(v==='shop'){if(view!=='shop')shopFrom=view==='talk'&&cur?['talk',cur.stage.id]:['play','result','styles','title'].includes(view)?null:[view];if(arg&&typeof CLOSET!=='undefined')CLOSET.tab=arg}run=null;show=null;if(v==='home')return home();if(v==='lessons')return lessons();if(v==='office')return office();if(v==='songs')return songs();if(v==='daily')return daily();if(v==='talk')return openStage(arg);
   if(v==='station'&&hasStation())return station();if(v==='arcade')return arcade();if(v==='more')return more();const M=gameOf(v)||MODES[v];
   if(!M||!M.enter)return home();cur=null;setView(v);$('title').textContent=M.title||M.name||TITLES[v]||'';say(MODELINES[v]||M.line||M.sub||'');mode=M;histN=S.hist.length;mode.enter(api);if(v==='settings')extras()}
 function extras(){const b=(k,t,d)=>({id:'t-'+k,text:t+((S.set[k]===undefined?d:S.set[k])?': on':': off'),on:()=>{S.set[k]=!(S.set[k]===undefined?d:S.set[k]);save();resize();extras()}});
   tools([b('phones','I wear headphones',false),is3d()!==null&&b('studio3d','3D studio',true)])}
 function home(){cur=null;queue=[];setView('home');const id=nextStage(S),st=STAGES.find(s=>s.id===id)||STAGES[0];
-  const T=[['lessons','Lessons','Satie, step by step'],['songs','Songs','Warm-ups and cousins'],['arcade','Arcade','Piano games, high scores'],hasStation()&&['station','The station','Quests and upgrades'],['lab','Chord lab','Build chords, loop them'],['juke','Jukebox','Piano or garage remix'],typeof LIFE!=='undefined'&&['room','Marlowe\'s place','Her room, and trips out'],['hang','Hang out','Chat, dance, high five'],['office','Office hours','Ask Marlowe anything'],['more','More','Daily mix, free play, shop']].filter(Boolean);
+  const T=[['lessons','Lessons','Satie, step by step'],['songs','Songs','Warm-ups and cousins'],['arcade','Arcade','Piano games, high scores'],hasStation()&&['station','The station','Quests and upgrades'],['lab','Chord lab','Build chords, loop them'],['juke','Jukebox','Piano or garage remix'],typeof LIFE!=='undefined'&&['room','Marlowe\'s place','Her room, and trips out'],['shop','Wardrobe and shop','Dress her, spend coins'],['hang','Hang out','Chat, dance, high five'],['office','Office hours','Ask Marlowe anything'],['more','More','Daily mix, report, settings']].filter(Boolean);
   homeMenu($('panel'),{tiles:T.map(([id,title,sub])=>({id,title,sub})),next:{title:st.title,sub:st.unit},coins:S.coins,streak:streak(),onPick:i=>{ensureAudio();blip('ok');go(i)},onContinue:()=>{ensureAudio();blip('ok');openStage(st.id)}});
   say(IDLE[Math.floor(Math.random()*IDLE.length)],'neutral',false)}
 const hasStation=()=>typeof STATION!=='undefined'&&!!STATION&&typeof stationView==='function';
@@ -5837,11 +5878,13 @@ function sideRun(){const n=S.hist.length,h=S.hist[n-1];if(histN<0||n<=histN){his
   setTimeout(()=>{const e=document.querySelector('#panel .m-big'),x=e?parseInt(e.textContent):NaN,best=(S.best||{})[h.id]||0;aired(T=>T.onMode(S,id,id==='ear'?h.acc:id==='blitz'?(x||0):best,Date.now()))},60)}
 const gameList=()=>typeof GAMES==='undefined'||!GAMES?[]:Array.isArray(GAMES)?GAMES.map(g=>[g.id,g]):Object.entries(GAMES);
 const gameOf=v=>{const e=gameList().find(e=>e[0]===v);return e&&e[1]};
-const PARENT=v=>gameOf(v)||v==='blitz'||v==='ear'?'arcade':['free','report','shop','settings'].includes(v)?'more':null;
-function back(){if(view==='home')return;if(view==='styles'&&cur)return toTalk('Pick your next move.');if(view==='talk'&&cur&&!cur.mix)return go(cur.stage.tracks?'songs':'lessons');go(PARENT(view)||'home')}
+const PARENT=v=>gameOf(v)||v==='blitz'||v==='ear'?'arcade':['free','report','settings'].includes(v)?'more':null;
+/* the shop opens from anywhere, so Back returns to where you were */
+let shopFrom=null;
+function back(){if(view==='home')return;if(view==='shop'&&shopFrom){const [v,id]=shopFrom;shopFrom=null;return v==='talk'?openStage(id):go(v)}if(view==='styles'&&cur)return toTalk('Pick your next move.');if(view==='talk'&&cur&&!cur.mix)return go(cur.stage.tracks?'songs':'lessons');go(PARENT(view)||'home')}
 function hub(v,title,line,T){cur=null;queue=[];setView(v);$('title').textContent=title;hubMenu($('panel'),{tiles:T.map(([id,title,sub])=>({id,title,sub})),onPick:i=>{ensureAudio();blip('ok');go(i)}});say(line,'neutral',false)}
 const arcade=()=>hub('arcade','Arcade','Every machine here is your piano in disguise. Pick one and play it with real notes.',[...gameList().map(([id,g])=>[id,g.title||g.name||id,g.sub||g.blurb||g.desc||'']),['blitz','Note blitz','60 seconds of reading'],['ear','Ear test','Name that chord']]);
-const more=()=>hub('more','More','The back room. Useful things live here.',[['daily','Daily mix','Old lessons, shuffled'],['free','Free play','See what you play'],['report','Report card','Your trouble keys'],['shop','Sticker shop','Decorate the studio'],['settings','Settings','Voice, hints, mic, Casio cable']]);
+const more=()=>hub('more','More','The back room. Useful things live here.',[['daily','Daily mix','Old lessons, shuffled'],['free','Free play','See what you play'],['report','Report card','Your trouble keys'],['settings','Settings','Voice, hints, mic, Casio cable']]);
 function streak(){let n=0;const d=new Date(),k=x=>x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');if(!S.days.includes(k(d)))d.setDate(d.getDate()-1);while(S.days.includes(k(d))){n++;d.setDate(d.getDate()-1)}return n}
 function lessons(){setView('lessons');const r=nextStage(S);lessonsMenu($('panel'),{stages:STAGES.map(s=>({id:s.id,unit:s.unit,title:s.title,hands:s.hands,stars:(S.stars[s.id]||{}).n||0,rec:s.id===r})),onPick:id=>{ensureAudio();blip('ok');openStage(id)}});say(MODELINES.lessons,'neutral',false)}
 function songs(){setView('songs');songsMenu($('panel'),{songs:SONGS.map(s=>({...s,stars:(S.stars[s.id]||{}).n||0})),onPick:id=>{ensureAudio();blip('ok');openStage(id)}});say('Warm-ups, cousins of the Satie, and where to go after. Same hands, different rooms.','neutral',false)}
@@ -6004,6 +6047,7 @@ addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey)return;const f=
   if(game.dataset.keys!=='on')return;const k=e.key.toLowerCase();if(k==='z'||k==='x'){oct=clamp(oct+(k==='z'?-12:12),36,84);return}
   const i=TYPE.indexOf(k);if(i<0||e.repeat||down[k]!=null)return;down[k]=oct+i;ensureAudio().then(()=>noteOn(oct+i,'mac'))});
 addEventListener('keyup',e=>{const k=e.key.toLowerCase();if(down[k]!=null){noteOff(down[k]);delete down[k]}});
+$('coins').onclick=()=>{ensureAudio();blip('ok');go('shop','fits')};
 $('back').onclick=()=>{blip('back');if(view==='play')$('t-stop').click();else back()};
 addEventListener('pointermove',e=>{mx=e.clientX/innerWidth*2-1;my=e.clientY/innerHeight*2-1});
 

@@ -36,7 +36,8 @@ Dot Marlowe is an original character: a British woman in her thirties who runs a
 | places3d.js | Her room and the rooftop, walking, camera, gestures (`LIFE`) |
 | sound.js | All audio, synthesised with Web Audio |
 | staff.js, highway.js | Notation, and the note highway with on-screen keys |
-| menus.js, modes.js | Menus; chord lab, note blitz, ear test, free play, jukebox, settings |
+| closet.js | `CLOSET`: every outfit, saved mix, price and picture. The shop, her room and Hang out all use it |
+| menus.js, modes.js | Menus; chord lab, note blitz, ear test, free play, jukebox, wardrobe and shop, settings |
 | songs.js | The record shelf |
 | results.js | Grading and what to practise next |
 | cloud.js | Saves, voice hookup, AI chat, mic and MIDI input |
@@ -59,8 +60,8 @@ Dot Marlowe is an original character: a British woman in her thirties who runs a
 ## What is in the game
 - **Lessons:** 27 stages in 8 units, from finding C to the whole piece. Bars 1 to 39 are the first time through, 40 to 47 the second ending. B1 and A1 are raised an octave because a 61-key board stops at C2.
 - **Songs:** Ode to Joy, Au clair de la lune, Lightly Row, Gymnopédie No. 3, Gnossienne No. 1, Bach's Prelude in C and Für Elise, plus four groove studies about modern songs with related chords.
-- **Modes:** chord lab, note blitz, ear test, free play, jukebox, minigames, report card, sticker shop.
-- **Her place:** a room and a rooftop. She walks around, uses things, takes gifts, tells stories, remembers some answers, and plays rock paper scissors, catch and a staring contest.
+- **Modes:** chord lab, note blitz, ear test, free play, jukebox, minigames, report card, wardrobe and shop.
+- **Her place:** a room and a rooftop. She walks around, uses things, takes gifts, tells stories, remembers some answers, changes outfits at her wardrobe, and plays rock paper scissors, catch and a staring contest.
 - **Voices:** a babble synth, Mac voices, Claude voices (artifact only), Kokoro, and a free local Qwen3-TTS voice installed by `marlowe-voice.sh`, which serves `http://127.0.0.1:8777`.
 
 ## Copyright rule
